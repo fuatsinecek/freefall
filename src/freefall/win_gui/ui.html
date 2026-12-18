@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freefall for Windows — Skydive Alternative for Windows</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-card: rgba(18, 25, 39, 0.9);
+      --bg-elev: rgba(27, 36, 56, 0.92);
+      --border: rgba(148, 163, 184, 0.17);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(800px 500px at 90% -15%, rgba(99, 102, 241, 0.15), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 23, 0.92); backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-badge {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #07101d;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tab-btn, .pill-btn {
+      border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+      padding: 8px 13px; border-radius: 10px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.22));
+      border-color: var(--accent); color: #fff;
+    }
+    .esc-badge {
+      font-size: 11.5px; color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 10px; border-radius: 999px; font-weight: 600;
+    }
+    main { flex: 1; padding: 16px 20px 22px; max-width: 1420px; width: 100%; margin: 0 auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .dock {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mic-btn {
+      width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); cursor: pointer; font-size: 19px; flex-shrink: 0;
+    }
+    .mic-btn.listening { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fecaca; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5);} 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0);} 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0);} }
+    .cmd-input {
+      flex: 1; min-width: 240px; height: 46px; background: rgba(9, 13, 22, 0.85); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; font-size: 14px; outline: none;
+    }
+    .cmd-input:focus { border-color: var(--accent); }
+    .btn-primary {
+      height: 44px; padding: 0 18px; border: none; border-radius: 11px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1); color: #06101d; font-weight: 700; font-size: 13.5px; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-danger {
+      height: 44px; padding: 0 16px; border: 1px solid rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.16); color: #fecaca; border-radius: 11px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .mode-chip {
+      padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.85); color: var(--muted); cursor: pointer;
+    }
+    .mode-chip.active { color: #fff; border-color: var(--accent); background: rgba(56, 189, 248, 0.18); }
+    select, input[type="text"], input[type="password"] {
+      background: rgba(9, 13, 22, 0.85); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 13px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-title { font-size: 13.5px; font-weight: 700; margin: 0; }
+    .subtle { font-size: 12px; color: var(--muted); }
+    .screen-frame {
+      width: 100%; aspect-ratio: 16 / 9; background: #05080f; border-radius: 10px;
+      border: 1px solid var(--border); overflow: hidden; display: grid; place-items: center;
+    }
+    .screen-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .feed {
+      max-height: 430px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      font-family: "Cascadia Code", Consolas, monospace;
+    }
+    .feed-item {
+      background: rgba(11, 16, 28, 0.88); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 12px; line-height: 1.45; word-break: break-word;
+    }
+    .feed-item.done { border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.08); font-family: inherit; font-size: 13px; }
+    .feed-item.error { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.09); }
+    .providers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .provider-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .provider-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35); }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14); color: var(--muted);
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; }
+    pre {
+      margin: 0; padding: 12px; border-radius: 10px; background: #060910; border: 1px solid var(--border);
+      font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; overflow-x: auto; white-space: pre-wrap;
+    }
+    footer {
+      padding: 10px 20px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; gap: 8px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo-badge">FF</div>
+      <div>
+        <h1>Freefall for Windows <span class="subtle">• Skydive Alternative for Windows</span></h1>
+        <p>Talk, it clicks — Built directly on the open-source Freefall brain (MIT)</p>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('control', this)">Control Center</button>
+      <button class="tab-btn" onclick="switchTab('providers', this)">Providers (Gemini / Claude / GPT / Ollama)</button>
+      <button class="tab-btn" onclick="switchTab('hardware', this)">Local Hardware &amp; Ollama</button>
+      <button class="tab-btn" onclick="switchTab('doctor', this)">Diagnostics &amp; Windows</button>
+      <span class="esc-badge">Emergency Stop: Esc × 2</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- CONTROL CENTER -->
+    <section id="tab-control" class="view active">
+      <div class="dock">
+        <div class="row">
+          <button id="mic-btn" class="mic-btn" title="Voice command (TR / EN)" onclick="toggleVoice()">🎙️</button>
+          <input id="goal-input" class="cmd-input" type="text" placeholder="Ask Freefall to do something (e.g. 'Click the Start button' or Turkish 'Ekranı kontrol et')..." onkeydown="if(event.key==='Enter') runFreefall()" />
+          <button id="run-btn" class="btn-primary" onclick="runFreefall()">Run Task</button>
+          <button id="stop-btn" class="btn-danger" onclick="stopFreefall()">Stop (Esc×2)</button>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <button class="mode-chip active" data-mode="dry-run" onclick="setMode('dry-run', this)">Dry-Run (Safe Preview)</button>
+            <button class="mode-chip" data-mode="live" onclick="setMode('live', this)">Live Control (Mouse + Keys)</button>
+          </div>
+          <div class="row">
+            <span class="subtle">Provider:</span>
+            <select id="quick-provider" onchange="onQuickProviderChange()">
+              <option value="fake">Demo Mode (fake:demo)</option>
+              <option value="ollama">Ollama (Local Vision)</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="anthropic">Anthropic Claude</option>
+              <option value="openai">OpenAI (ChatGPT API)</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="lmstudio">LM Studio (Local)</option>
+            </select>
+            <select id="lang-select" onchange="saveGeneral()">
+              <option value="tr">Türkçe (TR)</option>
+              <option value="en">English (EN)</option>
+              <option value="auto">Auto</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Live Desktop Capture &amp; Target Overlay</h2>
+            <div class="row">
+              <span id="status-badge" class="badge">Ready</span>
+              <button class="pill-btn" onclick="refreshPreview()">↻ Refresh Screen</button>
+            </div>
+          </div>
+          <div class="screen-frame">
+            <img id="preview-img" alt="Windows Screen Preview" />
+          </div>
+          <div id="mode-hint" class="subtle">
+            <strong>Dry-Run (Default):</strong> Captures screen through the real Freefall brain, plans every click/type, and injects nothing.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Real-Time Freefall Engine Output</h2>
+            <label class="subtle" style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+              <input id="speak-chk" type="checkbox" checked onchange="saveGeneral()" /> Speak replies
+            </label>
+          </div>
+          <div id="feed" class="feed">
+            <div class="feed-item done">Freefall Windows Desktop UI is ready. Press <strong>Run Task</strong> in <code>Dry-Run</code> with <code>fake:demo</code> or configure Gemini, Claude, OpenAI, or Ollama in <strong>Providers</strong>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROVIDERS TAB -->
+    <section id="tab-providers" class="view">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Multi-Provider Model &amp; API Setup</h2>
+            <div class="subtle">Keys are saved locally in <code>%USERPROFILE%\.freefall\win_gui_config.json</code> and passed only to the Freefall child process.</div>
+          </div>
+          <button class="btn-primary" style="height:38px;" onclick="saveAllProviders()">Save All Settings</button>
+        </div>
+      </div>
+      <div id="providers-grid" class="providers-grid"></div>
+    </section>
+
+    <!-- HARDWARE & OLLAMA TAB -->
+    <section id="tab-hardware" class="view">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Windows Hardware &amp; Local Vision Models (Ollama)</h2>
+            <div id="hw-summary" class="subtle">Detecting Windows GPU, RAM, and Ollama...</div>
+          </div>
+          <button class="pill-btn" onclick="loadHardware()">↻ Rescan</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Recommended Local Vision Models for Screen Agents</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>VRAM Est.</th>
+              <th>Compatibility</th>
+              <th>Role</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="vision-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DOCTOR & WINDOWS TAB -->
+    <section id="tab-doctor" class="view">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <h2 class="card-title">Freefall Doctor (Native Engine Check)</h2>
+          <button class="pill-btn" onclick="loadDoctor()">Run <code>freefall doctor</code></button>
+        </div>
+        <pre id="doctor-out">Click "Run freefall doctor" to inspect displays, provider env checks, and local servers.</pre>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Visible Windows</h2>
+          <button class="pill-btn" onclick="loadWindows()">↻ Refresh Windows</button>
+        </div>
+        <div id="windows-list" class="feed" style="max-height:260px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Freefall for Windows • MIT License • Based on <a href="https://github.com/walidboulanouar/freefall" target="_blank" rel="noopener">walidboulanouar/freefall</a></span>
+    <span>Emergency Stop: Press <strong>Esc × 2</strong> • Spoken stop words: <code>stop</code>, <code>dur</code>, <code>iptal</code></span>
+  </footer>
+
+  <script>
+    let cfg = null;
+    let currentMode = 'dry-run';
+    let recognition = null;
+    let listening = false;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'providers') renderProviders();
+      if (id === 'hardware') loadHardware();
+      if (id === 'doctor') { loadDoctor(); loadWindows(); }
+    }
+
+    function setMode(mode, btn) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('mode-hint').innerHTML = mode === 'live'
+        ? '<strong>Live Mode:</strong> Real mouse clicks and typing on Windows. Safety risk checks + <strong>Esc × 2</strong> active.'
+        : '<strong>Dry-Run (Default):</strong> Captures screen through the real Freefall brain, plans every click/type, and injects nothing.';
+      saveGeneral();
+    }
+
+    function appendFeed(html, cls = '') {
+      const el = document.getElementById('feed');
+      const d = document.createElement('div');
+      d.className = 'feed-item ' + cls;
+      d.innerHTML = html;
+      el.prepend(d);
+    }
+
+    function speakText(text) {
+      if (!text || !document.getElementById('speak-chk').checked || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = document.getElementById('lang-select').value === 'tr' ? 'tr-TR' : 'en-US';
+      window.speechSynthesis.speak(u);
+    }
+
+    async function loadStatus() {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      cfg = data.config;
+      currentMode = cfg.mode || 'dry-run';
+      document.getElementById('quick-provider').value = cfg.provider || 'fake';
+      document.getElementById('lang-select').value = cfg.language || 'tr';
+      document.getElementById('speak-chk').checked = !!cfg.speak_replies;
+      const chip = document.querySelector(`.mode-chip[data-mode="${currentMode}"]`);
+      if (chip) setMode(currentMode, chip);
+      if (data.agent && data.agent.screenshot_b64) {
+        document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + data.agent.screenshot_b64;
+      } else {
+        refreshPreview();
+      }
+      renderProviders();
+    }
+
+    async function refreshPreview() {
+      const res = await fetch('/api/screenshot');
+      const data = await res.json();
+      if (data.ok && data.screenshot_b64) {
+        document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + data.screenshot_b64;
+      }
+    }
+
+    async function saveGeneral() {
+      if (!cfg) return;
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          mode: currentMode,
+          provider: document.getElementById('quick-provider').value,
+          language: document.getElementById('lang-select').value,
+          speak_replies: document.getElementById('speak-chk').checked,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) cfg = data.config;
+    }
+
+    function onQuickProviderChange() {
+      saveGeneral();
+      renderProviders();
+    }
+
+    async function runFreefall() {
+      const goal = document.getElementById('goal-input').value.trim();
+      if (!goal) return;
+      document.getElementById('run-btn').disabled = true;
+      const res = await fetch('/api/run', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          goal,
+          mode: currentMode,
+          provider: document.getElementById('quick-provider').value,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        appendFeed('<strong>Error:</strong> ' + data.error, 'error');
+        document.getElementById('run-btn').disabled = false;
+      }
+    }
+
+    async function stopFreefall() {
+      await fetch('/api/stop', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ reason: 'Stopped via Stop button' }),
+      });
+      document.getElementById('run-btn').disabled = false;
+    }
+
+    function toggleVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { appendFeed('SpeechRecognition unavailable in this browser.', 'error'); return; }
+      const btn = document.getElementById('mic-btn');
+      if (listening && recognition) { recognition.stop(); return; }
+      recognition = new SR();
+      recognition.lang = document.getElementById('lang-select').value === 'en' ? 'en-US' : 'tr-TR';
+      recognition.onstart = () => { listening = true; btn.classList.add('listening'); };
+      recognition.onend = () => { listening = false; btn.classList.remove('listening'); };
+      recognition.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        document.getElementById('goal-input').value = text;
+        appendFeed(`<strong>Voice:</strong> "${text}"`, 'done');
+        runFreefall();
+      };
+      recognition.start();
+    }
+
+    function renderProviders() {
+      if (!cfg) return;
+      const grid = document.getElementById('providers-grid');
+      const meta = cfg.providers || {};
+      const active = document.getElementById('quick-provider').value;
+      grid.innerHTML = '';
+
+      for (const [key, info] of Object.entries(meta)) {
+        const modelVal = (cfg.models && cfg.models[key]) || info.default_model;
+        const masked = (cfg.api_keys && cfg.api_keys[key]) || '';
+        const hasKey = cfg.has_keys && cfg.has_keys[key];
+        const card = document.createElement('div');
+        card.className = 'provider-card' + (active === key ? ' selected' : '');
+        const opts = (info.suggested_models || []).map(m => `<option value="${m}">${m}</option>`).join('');
+        const keyHtml = info.needs_key
+          ? `<label class="subtle">${info.env_var} ${hasKey ? '<span class="badge ok">Saved</span>' : '<span class="badge warn">Missing</span>'}</label>
+             <input id="key-${key}" type="password" placeholder="${masked || 'Paste API key...'}" />`
+          : (key === 'ollama'
+              ? `<label class="subtle">Ollama Base URL</label><input id="url-ollama" type="text" value="${cfg.ollama_base}" />`
+              : (key === 'lmstudio'
+                  ? `<label class="subtle">LM Studio Base URL</label><input id="url-lmstudio" type="text" value="${cfg.lmstudio_base}" />`
+                  : `<span class="badge ok">No API key required</span>`));
+
+        card.innerHTML = `
+          <div class="card-head">
+            <strong>${info.label}</strong>
+            <button class="pill-btn" onclick="selectProvider('${key}')">${active === key ? 'Selected ✓' : 'Use Provider'}</button>
+          </div>
+          <label class="subtle">Model</label>
+          <input id="model-${key}" list="dl-${key}" type="text" value="${modelVal}" />
+          <datalist id="dl-${key}">${opts}</datalist>
+          ${keyHtml}
+          <div class="row" style="justify-content:space-between; margin-top:4px;">
+            <button class="pill-btn" onclick="testProvider('${key}')">Test Connection</button>
+            <span id="test-${key}" class="subtle"></span>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    async function selectProvider(key) {
+      document.getElementById('quick-provider').value = key;
+      await saveAllProviders();
+    }
+
+    async function saveAllProviders() {
+      const models = {};
+      const api_keys = {};
+      for (const key of Object.keys(cfg.providers || {})) {
+        const m = document.getElementById('model-' + key);
+        if (m && m.value.trim()) models[key] = m.value.trim();
+        const k = document.getElementById('key-' + key);
+        if (k && k.value.trim()) api_keys[key] = k.value.trim();
+      }
+      const patch = { provider: document.getElementById('quick-provider').value, models, api_keys };
+      const ol = document.getElementById('url-ollama');
+      if (ol && ol.value.trim()) patch.ollama_base = ol.value.trim();
+      const lm = document.getElementById('url-lmstudio');
+      if (lm && lm.value.trim()) patch.lmstudio_base = lm.value.trim();
+      const res = await fetch('/api/config', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (data.ok) { cfg = data.config; renderProviders(); }
+    }
+
+    async function testProvider(key) {
+      const el = document.getElementById('test-' + key);
+      el.textContent = 'Testing...';
+      const body = { provider: key };
+      const m = document.getElementById('model-' + key);
+      if (m) body.model = m.value.trim();
+      const k = document.getElementById('key-' + key);
+      if (k && k.value.trim()) body.api_key = k.value.trim();
+      const res = await fetch('/api/providers/test', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      el.textContent = (data.ok ? '✓ ' : '✕ ') + (data.message || '');
+      el.style.color = data.ok ? '#86efac' : '#fca5a5';
+    }
+
+    async function loadHardware() {
+      const res = await fetch('/api/hardware/recommendations');
+      const data = await res.json();
+      const hw = data.hardware || {};
+      document.getElementById('hw-summary').textContent =
+        `GPU: ${hw.gpu_name} (${hw.vram_gb} GB VRAM) • RAM: ${hw.ram_gb} GB • CPU: ${hw.cpu_threads} threads • Ollama: ${data.ollama_ok ? 'Running' : 'Not running'}`;
+      const body = document.getElementById('vision-body');
+      body.innerHTML = '';
+      for (const m of (data.vision_models || [])) {
+        const cls = m.fit.includes('Optimal') ? 'ok' : (m.fit.includes('Runnable') ? 'warn' : '');
+        const btn = m.installed
+          ? `<button class="pill-btn" onclick="pickOllama('${m.ollama_tag}')">Installed • Select</button>`
+          : `<button class="pill-btn" onclick="pullOllama('${m.ollama_tag}', this)">Pull in Ollama</button>`;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${m.name}</strong><div class="subtle">${m.ollama_tag}</div></td>
+          <td>${m.params_b}B • ~${m.vram_gb} GB</td>
+          <td><span class="badge ${cls}">${m.fit}</span></td>
+          <td class="subtle">${m.role}</td>
+          <td>${btn}</td>
+        `;
+        body.appendChild(tr);
+      }
+    }
+
+    async function pickOllama(tag) {
+      await fetch('/api/config', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ provider: 'ollama', models: { ollama: tag } }),
+      });
+      await loadStatus();
+      document.querySelector('.tab-btn').click();
+      appendFeed(`<strong>Selected Ollama model:</strong> ${tag}`, 'done');
+    }
+
+    async function pullOllama(tag, btn) {
+      btn.disabled = true; btn.textContent = 'Pulling...';
+      const res = await fetch('/api/ollama/pull', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ model: tag }),
+      });
+      const data = await res.json();
+      if (data.ok) loadHardware();
+      else { btn.textContent = 'Failed'; btn.disabled = false; }
+    }
+
+    async function loadDoctor() {
+      const el = document.getElementById('doctor-out');
+      el.textContent = 'Running freefall doctor...';
+      const res = await fetch('/api/doctor');
+      const data = await res.json();
+      el.textContent = data.output || data.error || '';
+    }
+
+    async function loadWindows() {
+      const res = await fetch('/api/windows');
+      const data = await res.json();
+      const box = document.getElementById('windows-list');
+      box.innerHTML = '';
+      for (const w of (data.windows || [])) {
+        const div = document.createElement('div');
+        div.className = 'feed-item';
+        div.textContent = `[${w.exe}] ${w.title} (pid=${w.pid}${w.blocked ? ', private-blocked' : ''})`;
+        box.appendChild(div);
+      }
+    }
+
+    function connectEvents() {
+      const es = new EventSource('/api/events');
+      es.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        const badge = document.getElementById('status-badge');
+        if (msg.type === 'started') {
+          badge.textContent = `Running (${msg.spec})`; badge.className = 'badge warn';
+          appendFeed(`<strong>Started (${msg.mode}):</strong> ${msg.goal} → <code>${msg.spec}</code>`, 'done');
+        } else if (msg.type === 'log') {
+          appendFeed(msg.line);
+        } else if (msg.type === 'preview') {
+          if (msg.screenshot_b64) document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + msg.screenshot_b64;
+        } else if (msg.type === 'done') {
+          badge.textContent = 'Done'; badge.className = 'badge ok';
+          if (msg.screenshot_b64) document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + msg.screenshot_b64;
+          appendFeed(`<strong>Result:</strong> ${msg.reply}`, 'done');
+          speakText(msg.say || msg.reply);
+          document.getElementById('run-btn').disabled = false;
+        } else if (msg.type === 'stopped') {
+          badge.textContent = 'Stopped'; badge.className = 'badge';
+          appendFeed(`<strong>Stopped:</strong> ${msg.message}`, 'error');
+          document.getElementById('run-btn').disabled = false;
+        } else if (msg.type === 'error') {
+          badge.textContent = 'Error'; badge.className = 'badge';
+          appendFeed(`<strong>Error:</strong> ${msg.message}`, 'error');
+          document.getElementById('run-btn').disabled = false;
+        } else if (msg.type === 'finished') {
+          document.getElementById('run-btn').disabled = false;
+        }
+      };
+    }
+
+    loadStatus();
+    connectEvents();
+  </script>
+</body>
+</html>

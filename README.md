@@ -22,6 +22,25 @@
 
 Freefall is a voice and screen agent for Mac, Windows and Linux (Windows and Linux in preview) that works with any model: OpenAI, Anthropic, Google Gemini, OpenRouter or a model running on your own machine. It streams your screen and your voice, starts acting while you are still talking, and hands quick judgments to a fast decision model so the big model only plans.
 
+## Windows Desktop GUI (Skydive Alternative for Windows)
+
+This Windows edition adds a native **Windows 11 Desktop GUI (`freefall gui`)** on top of the full Freefall Python engine:
+
+- **Multi-Provider Support:** Connect **Google Gemini**, **Anthropic Claude**, **OpenAI (ChatGPT API)**, **OpenRouter**, **DeepSeek**, **Ollama**, **LM Studio**, or test immediately with **Demo (`fake:demo`)**.
+- **Voice + Live Screen Control:** Turkish (`tr-TR`) & English (`en-US`) voice commands, real-time `freefall run` SSE streaming, target crosshair overlay, and **Dry-Run** (safe preview) / **Live** execution modes.
+- **Hardware-Aware Local Vision Advisor:** Detects your Windows GPU VRAM, system RAM, and CPU to recommend compatible Vision models in **Ollama** (`qwen2.5vl:3b`, `gemma3:4b`, `qwen2.5vl:7b`, `minicpm-v:8b`, `llama3.2-vision:11b`, `gemma3:12b`).
+- **Safety First:** Built-in `Esc × 2` global emergency stop, Turkish + English spoken stop words (`dur`, `durdur`, `iptal`, `stop`, `cancel`), and `freefall doctor` diagnostics inside the UI.
+
+### Launch on Windows (requires Python 3.12 / 3.13 or `uv`)
+
+```powershell
+uv venv .venv --python 3.13
+uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
+.\.venv\Scripts\freefall.exe gui
+```
+
+Or double-click `freefall-windows-gui.bat`.
+
 ## Install
 
 Version 0.3.0 (17 Dec 2026) ships for Mac, Windows and Linux. Mac: macOS 14 or later on Apple silicon; Intel Macs are not supported ([see below](#intel-mac)). Windows and Linux are in preview: a Windows MSI (not signed yet) and a Linux AppImage are on the [releases page](https://github.com/walidboulanouar/freefall/releases/latest).
