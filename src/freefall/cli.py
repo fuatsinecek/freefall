@@ -1598,6 +1598,8 @@ def build_parser() -> argparse.ArgumentParser:
     gui.add_argument("--host", default="127.0.0.1", help="bind host (default: 127.0.0.1)")
     gui.add_argument("--port", type=int, default=0, help="local UI port (default: random free port)")
     gui.add_argument("--no-window", action="store_true", help="serve GUI without launching desktop window")
+    gui.add_argument("--compact", action="store_true", help="open compact 444x720 popover window")
+    gui.add_argument("--tray", action="store_true", help="run with a native Windows system tray icon")
     gui.set_defaults(func=cmd_gui)
     return p
 
@@ -1938,7 +1940,13 @@ def cmd_mcp(args):
 def cmd_gui(args) -> int:
     from .win_gui import run_desktop_app
 
-    return run_desktop_app(host=args.host, port=args.port, no_window=bool(args.no_window))
+    return run_desktop_app(
+        host=args.host,
+        port=args.port,
+        no_window=bool(args.no_window),
+        compact=bool(args.compact),
+        tray=bool(args.tray),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

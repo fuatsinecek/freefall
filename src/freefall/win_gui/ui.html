@@ -242,12 +242,34 @@
     .mode-wrap { padding: 0 18px 16px; }
     .segmented {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       background: var(--track);
       padding: 3px;
       border-radius: 12px;
       gap: 2px;
     }
+    body.compact-mode { padding: 8px; }
+    body.compact-mode .shell { grid-template-columns: 1fr; max-width: 424px; }
+    body.compact-mode .stage { display: none; }
+    .bg-target-row {
+      display: none;
+      margin-top: 9px;
+      gap: 6px;
+      align-items: center;
+    }
+    .bg-target-row.open { display: flex; }
+    .hist-item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .hist-item strong { font-size: 13px; color: var(--ink); display: block; }
+    .hist-meta { font-size: 11.5px; color: var(--ink3); font-family: "Cascadia Code", ui-monospace, Consolas, monospace; }
     .seg-btn {
       border: none;
       background: transparent;
@@ -743,13 +765,18 @@
         </div>
       </div>
 
-      <!-- Mode Switcher -->
+      <!-- Mode Switcher (matching Freefall macOS 3-mode control) -->
       <div class="mode-wrap">
         <div class="segmented" role="tablist">
           <button class="seg-btn active" data-mode="dry-run" onclick="setMode('dry-run', this)">Dry-run</button>
+          <button class="seg-btn" data-mode="background" onclick="setMode('background', this)">Background</button>
           <button class="seg-btn" data-mode="live" onclick="setMode('live', this)">Drive</button>
         </div>
         <p id="mode-note" class="mode-note">Plans every click and key on your screen, and posts nothing.</p>
+        <div id="bg-target-row" class="bg-target-row">
+          <select id="bg-window-select" class="field" style="flex:1; padding:6px 9px; font-size:12px;" aria-label="Target window for Background mode"></select>
+          <button class="btn-ghost" onclick="loadWindows()" title="Refresh open windows">↻</button>
+        </div>
       </div>
 
       <div class="divider"></div>
@@ -818,6 +845,7 @@
       <div class="stage-head">
         <div class="stage-tabs" role="tablist">
           <button class="stage-tab active" data-stage="preview" onclick="openStageTab('preview')">Screen</button>
+          <button class="stage-tab" data-stage="history" onclick="openStageTab('history')">History</button>
           <button class="stage-tab" data-stage="models" onclick="openStageTab('models')">Models</button>
           <button class="stage-tab" data-stage="hardware" onclick="openStageTab('hardware')">Local &amp; GPU</button>
           <button class="stage-tab" data-stage="doctor" onclick="openStageTab('doctor')">Doctor</button>
@@ -833,8 +861,23 @@
           </div>
           <div class="hint-bar">
             <span>Press <code>Esc</code> twice anywhere to stop • Spoken stop: <code>stop</code> <code>dur</code> <code>iptal</code></span>
-            <span id="preview-meta">Windows 10 / 11 • MIT</span>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <label style="display:inline-flex; gap:5px; align-items:center; cursor:pointer;">
+                <input id="overlay-chk" type="checkbox" checked /> Floating pointer
+              </label>
+              <button class="btn-ghost" onclick="testOverlay()" style="padding:3px 9px; font-size:11.5px;">Test pointer</button>
+              <span id="preview-meta">Windows 10 / 11 • MIT</span>
+            </div>
           </div>
+        </div>
+
+        <!-- HISTORY PANE -->
+        <div id="pane-history" class="pane">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13.5px;">Recent Tasks</strong>
+            <button class="btn-ghost" onclick="clearHistory()">Clear</button>
+          </div>
+          <div id="history-list" class="win-list" style="max-height:380px;"></div>
         </div>
 
         <!-- MODELS / PROVIDERS PANE -->
@@ -920,6 +963,7 @@
       const tab = document.querySelector(`.stage-tab[data-stage="${name}"]`);
       if (tab) tab.classList.add('active');
       if (name === 'models') renderProviders();
+      if (name === 'history') loadHistory();
       if (name === 'hardware') loadHardware();
       if (name === 'doctor') { loadDoctor(); loadWindows(); }
     }
@@ -939,9 +983,19 @@
       currentMode = mode;
       document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      document.getElementById('mode-note').textContent = mode === 'live'
-        ? 'Controls your pointer and keys. Press Esc twice anywhere to stop.'
-        : 'Plans every click and key on your screen, and posts nothing.';
+      const notes = {
+        'dry-run': 'Plans every click and key on your screen, and posts nothing.',
+        'background': 'Works inside the target window via PostMessage. Your pointer stays put.',
+        'live': 'Controls your pointer and keys. Press Esc twice anywhere to stop.',
+      };
+      document.getElementById('mode-note').textContent = notes[mode] || notes['dry-run'];
+      const row = document.getElementById('bg-target-row');
+      if (mode === 'background') {
+        row.classList.add('open');
+        loadWindows();
+      } else {
+        row.classList.remove('open');
+      }
       saveGeneral();
     }
 
@@ -1074,6 +1128,8 @@
       startTimer();
       setStateBadge('working', 'Working');
 
+      const bgHwnd = currentMode === 'background' ? (document.getElementById('bg-window-select').value || null) : null;
+      const useOverlay = document.getElementById('overlay-chk') ? document.getElementById('overlay-chk').checked : true;
       const res = await fetch('/api/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1081,6 +1137,8 @@
           goal,
           mode: currentMode,
           provider: document.getElementById('quick-provider').value,
+          target_hwnd: bgHwnd ? Number(bgHwnd) : null,
+          use_overlay: useOverlay,
         }),
       });
       const data = await res.json();
@@ -1265,13 +1323,62 @@
       const res = await fetch('/api/windows');
       const data = await res.json();
       const box = document.getElementById('windows-list');
+      const sel = document.getElementById('bg-window-select');
       box.innerHTML = '';
+      if (sel) sel.innerHTML = '';
       for (const w of (data.windows || [])) {
         const div = document.createElement('div');
         div.className = 'win-item';
         div.textContent = `[${w.exe}] ${w.title} (pid=${w.pid}${w.blocked ? ', private-blocked' : ''})`;
         box.appendChild(div);
+        if (sel) {
+          const opt = document.createElement('option');
+          opt.value = w.hwnd;
+          opt.textContent = w.blocked ? `[Blocked: ${w.exe}] ${w.title.slice(0, 32)}` : `[${w.exe}] ${w.title.slice(0, 36)}`;
+          opt.disabled = !!w.blocked;
+          sel.appendChild(opt);
+        }
       }
+    }
+
+    async function loadHistory() {
+      const res = await fetch('/api/history');
+      const data = await res.json();
+      const box = document.getElementById('history-list');
+      box.innerHTML = '';
+      const items = data.items || [];
+      if (!items.length) {
+        box.innerHTML = '<div class="win-item">No completed tasks yet.</div>';
+        return;
+      }
+      for (const item of items) {
+        const div = document.createElement('div');
+        div.className = 'hist-item';
+        const dotCls = item.status === 'done' ? 'done' : 'error';
+        div.innerHTML = `
+          <div style="min-width:0;flex:1;">
+            <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.goal}</strong>
+            <div class="hist-meta"><span class="state-dot ${dotCls}" style="display:inline-block;width:6px;height:6px;margin-right:6px;"></span>${item.mode} • ${item.spec} • ${item.duration_s}s • ${item.ts}</div>
+          </div>
+          <button class="btn-ghost" onclick="rerunGoal(${JSON.stringify(item.goal)})">Re-run</button>
+        `;
+        box.appendChild(div);
+      }
+    }
+
+    function rerunGoal(goal) {
+      document.getElementById('goal-input').value = goal;
+      openStageTab('preview');
+      runFreefall();
+    }
+
+    async function clearHistory() {
+      await fetch('/api/history/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      loadHistory();
+    }
+
+    async function testOverlay() {
+      await fetch('/api/overlay/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     }
 
     function parseLineIntoStep(line) {
@@ -1328,6 +1435,9 @@
       };
     }
 
+    if (new URLSearchParams(window.location.search).get('compact') === '1') {
+      document.body.classList.add('compact-mode');
+    }
     loadStatus();
     connectEvents();
   </script>

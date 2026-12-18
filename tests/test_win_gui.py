@@ -11,6 +11,7 @@ from pathlib import Path
 
 from freefall.audio.utterance import is_stop
 from freefall.cli import build_parser
+from freefall.win_gui.background import map_frame_to_screen, validate_target_hwnd
 from freefall.win_gui.bridge import (
     PROVIDERS_CATALOG,
     build_provider_spec,
@@ -19,14 +20,31 @@ from freefall.win_gui.bridge import (
     update_gui_config,
 )
 from freefall.win_gui.hardware import detect_hardware, score_model_fit
+from freefall.win_gui.overlay import OVERLAY_H, OVERLAY_W, render_companion_image
 from freefall.win_gui.server import create_server
 
 
 def test_cli_registers_gui_subcommand() -> None:
     parser = build_parser()
-    args = parser.parse_args(["gui", "--no-window", "--port", "0"])
+    args = parser.parse_args(["gui", "--no-window", "--port", "0", "--tray", "--compact"])
     assert args.cmd == "gui"
     assert args.no_window is True
+    assert args.tray is True
+    assert args.compact is True
+
+
+def test_background_and_overlay_primitives() -> None:
+    assert map_frame_to_screen(640, 360, 1280, 720, 1920, 1080) == (960, 540)
+    try:
+        validate_target_hwnd(0)
+        raise AssertionError("Expected invalid HWND to raise")
+    except RuntimeError:
+        pass
+    img = render_companion_image("working", "Click (640,360)")
+    assert img.size == (OVERLAY_W, OVERLAY_H)
+    assert img.mode == "RGBA"
+    assert img.getpixel((0, 0))[3] == 0  # transparent corner
+    assert img.getpixel((18, 18))[3] > 0  # coral teardrop visible
 
 
 def test_real_utterance_turkish_stop_words() -> None:
@@ -70,6 +88,7 @@ def test_hardware_detection_and_scoring() -> None:
 
 def test_http_gui_server_e2e_with_real_freefall_fake(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("FREEFALL_WIN_GUI_CONFIG", str(tmp_path / "win_gui_config.json"))
+    monkeypatch.setenv("FREEFALL_WIN_GUI_HISTORY", str(tmp_path / "win_gui_history.json"))
     server, state = create_server(host="127.0.0.1", port=0)
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -87,7 +106,7 @@ def test_http_gui_server_e2e_with_real_freefall_fake(tmp_path: Path, monkeypatch
 
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/run",
-            data=json.dumps({"goal": "click center", "mode": "dry-run", "provider": "fake"}).encode("utf-8"),
+            data=json.dumps({"goal": "click center", "mode": "dry-run", "provider": "fake", "use_overlay": False}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
@@ -104,6 +123,12 @@ def test_http_gui_server_e2e_with_real_freefall_fake(tmp_path: Path, monkeypatch
         assert any("dry run" in ln.lower() for ln in snap["logs"]), snap["logs"]
         if os.name == "nt":
             assert len(snap["screenshot_b64"]) > 500
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/history", timeout=5) as resp:
+            hist = json.loads(resp.read().decode("utf-8"))
+        assert hist["ok"] is True
+        assert len(hist["items"]) >= 1
+        assert hist["items"][0]["goal"] == "click center"
     finally:
         state.shutdown_event.set()
         server.shutdown()

@@ -18,6 +18,8 @@ from freefall import __version__
 from freefall.audio.utterance import is_stop as is_stop_command
 from freefall.config import DEFAULT_KEY_ENVS, Config, split_spec
 
+from .background import dispatch_background_command, map_frame_to_screen, validate_target_hwnd
+from .overlay import CompanionOverlay
 from .windows_util import EscTwiceWatcher, capture_preview
 
 PROVIDERS_CATALOG: dict[str, dict[str, Any]] = {
@@ -192,7 +194,7 @@ def update_gui_config(patch: dict[str, Any]) -> dict[str, Any]:
     cfg = load_gui_config()
     if patch.get("provider") in PROVIDERS_CATALOG:
         cfg["provider"] = str(patch["provider"])
-    if patch.get("mode") in {"dry-run", "live"}:
+    if patch.get("mode") in {"dry-run", "background", "live"}:
         cfg["mode"] = str(patch["mode"])
     if patch.get("language") in {"tr", "en", "auto"}:
         cfg["language"] = str(patch["language"])
@@ -301,8 +303,44 @@ def ping_provider(cfg: dict[str, Any], provider: str, model: str | None = None, 
 
 _FRAME_RE = re.compile(r"frame #\d+.*?(\d+)x(\d+)")
 _COORD_CMD_RE = re.compile(r"cmd \d+\.\d+\s+(click|double_click|right_click|move)\s+(\d+)\s+(\d+)")
+_ANY_CMD_RE = re.compile(r"cmd \d+\.\d+\s+(click|double_click|right_click|type|press)\s+(.*)")
 _SAY_RE = re.compile(r'say:\s+"(.*)"$')
 _RESULT_RE = re.compile(r"result:\s+(.*)$")
+
+
+def get_history_path() -> Path:
+    override = os.environ.get("FREEFALL_WIN_GUI_HISTORY")
+    if override:
+        p = Path(override)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        return p
+    d = Path.home() / ".freefall"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "win_gui_history.json"
+
+
+def load_history() -> list[dict[str, Any]]:
+    p = get_history_path()
+    if not p.exists():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def append_history(entry: dict[str, Any]) -> None:
+    items = load_history()
+    items.insert(0, entry)
+    items = items[:50]
+    get_history_path().write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def clear_history() -> None:
+    p = get_history_path()
+    if p.exists():
+        p.write_text("[]", encoding="utf-8")
 
 
 class FreefallGuiRunner:
@@ -315,6 +353,7 @@ class FreefallGuiRunner:
         self._subscribers: list[queue.Queue[dict[str, Any]]] = []
         self._last_screenshot_b64 = ""
         self._logs: list[str] = []
+        self.overlay = CompanionOverlay()
 
     def is_running(self) -> bool:
         with self._lock:
@@ -366,6 +405,8 @@ class FreefallGuiRunner:
         mode: str | None = None,
         provider_override: str | None = None,
         cfg_override: dict[str, Any] | None = None,
+        target_hwnd: int | None = None,
+        use_overlay: bool = True,
     ) -> dict[str, Any]:
         cleaned = (goal or "").strip()
         if not cleaned:
@@ -377,12 +418,17 @@ class FreefallGuiRunner:
 
         cfg = copy.deepcopy(cfg_override or load_gui_config())
         chosen_mode = (mode or str(cfg.get("mode") or "dry-run")).strip().lower()
-        if chosen_mode not in {"dry-run", "live"}:
+        if chosen_mode not in {"dry-run", "background", "live"}:
             chosen_mode = "dry-run"
         spec = build_provider_spec(cfg, provider_override)
         vendor, _ = split_spec(spec)
         if chosen_mode == "live" and vendor == "fake":
-            raise ValueError("Demo mode (fake:demo) runs in dry-run mode only. Select a real model for Live control.")
+            raise ValueError("Demo mode (fake:demo) runs in dry-run or background mode only. Select a real model for Drive.")
+        bound_hwnd: int | None = None
+        if chosen_mode == "background":
+            if not target_hwnd:
+                raise ValueError("Select a target window for Background mode first.")
+            bound_hwnd, _ = validate_target_hwnd(int(target_hwnd))
 
         with self._lock:
             if self._running:
@@ -392,15 +438,24 @@ class FreefallGuiRunner:
 
         t = threading.Thread(
             target=self._worker,
-            args=(cleaned, chosen_mode, spec, cfg),
+            args=(cleaned, chosen_mode, spec, cfg, bound_hwnd, bool(use_overlay)),
             daemon=True,
         )
         t.start()
-        return {"ok": True, "mode": chosen_mode, "spec": spec}
+        return {"ok": True, "mode": chosen_mode, "spec": spec, "target_hwnd": bound_hwnd}
 
-    def _worker(self, goal: str, mode: str, spec: str, cfg: dict[str, Any]) -> None:
+    def _worker(
+        self,
+        goal: str,
+        mode: str,
+        spec: str,
+        cfg: dict[str, Any],
+        target_hwnd: int | None = None,
+        use_overlay: bool = True,
+    ) -> None:
         watcher = EscTwiceWatcher(self.stop)
         watcher.start()
+        started_at = time.time()
         cmd = [
             sys.executable,
             "-m",
@@ -419,14 +474,27 @@ class FreefallGuiRunner:
         if mode == "live":
             cmd += ["--live", "--yes-live"]
         else:
+            # Both dry-run and background use Freefall's non-injecting planner;
+            # background dispatches actions exclusively to `target_hwnd` via PostMessageW.
             cmd += ["--dry-run"]
 
-        self._publish("started", {"goal": goal, "mode": mode, "spec": spec})
+        self._publish("started", {"goal": goal, "mode": mode, "spec": spec, "target_hwnd": target_hwnd})
+        if use_overlay:
+            self.overlay.move_to(940, 120, "thinking", "Thinking...")
 
         frame_w, frame_h = 1280, 720
+        screen_w, screen_h = 1920, 1080
+        try:
+            _, preview_meta = capture_preview(max_width=640)
+            screen_w = int(preview_meta.get("capture_w") or 1920)
+            screen_h = int(preview_meta.get("capture_h") or 1080)
+        except Exception:
+            pass
         last_marker: dict[str, Any] | None = None
         last_say = ""
         final_result = ""
+        run_status = "error"
+        step_count = 0
 
         try:
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -465,10 +533,29 @@ class FreefallGuiRunner:
                         "frame_h": frame_h,
                         "label": f"{act_name.upper()} ({cx}, {cy})",
                     }
+                    if use_overlay:
+                        sx, sy = map_frame_to_screen(cx, cy, frame_w, frame_h, screen_w, screen_h)
+                        self.overlay.move_to(sx, sy, "working", f"{act_name.title()} ({cx},{cy})")
                     b64, _ = capture_preview(marker=last_marker)
                     with self._lock:
                         self._last_screenshot_b64 = b64
                     self._publish("preview", {"screenshot_b64": b64, "marker": last_marker})
+
+                am = _ANY_CMD_RE.search(line)
+                if am:
+                    step_count += 1
+                    if mode == "background" and target_hwnd:
+                        bg_note = dispatch_background_command(
+                            target_hwnd,
+                            am.group(1),
+                            am.group(2),
+                            frame_w=frame_w,
+                            frame_h=frame_h,
+                            screen_w=screen_w,
+                            screen_h=screen_h,
+                        )
+                        if bg_note:
+                            self._publish("log", {"line": f"[background] {bg_note}"})
 
                 sm = _SAY_RE.search(line)
                 if sm:
@@ -486,14 +573,47 @@ class FreefallGuiRunner:
                 with self._lock:
                     self._last_screenshot_b64 = b64
             if rc == 0:
+                run_status = "done"
                 reply = final_result or last_say or "Freefall run completed."
+                if use_overlay:
+                    self.overlay.move_to(
+                        int(self.overlay._cur_x), int(self.overlay._cur_y), "done", "Done"
+                    )
                 self._publish("done", {"reply": reply, "say": last_say, "screenshot_b64": self._last_screenshot_b64})
             else:
+                if use_overlay:
+                    self.overlay.move_to(
+                        int(self.overlay._cur_x), int(self.overlay._cur_y), "error", f"Stopped ({rc})"
+                    )
                 self._publish("error", {"message": f"Freefall exited with code {rc}. Check logs."})
         except Exception as exc:
+            if use_overlay:
+                self.overlay.move_to(940, 120, "error", "Error")
             self._publish("error", {"message": str(exc)})
         finally:
             watcher.stop()
+            duration_s = round(time.time() - started_at, 1)
+            try:
+                append_history(
+                    {
+                        "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "goal": goal,
+                        "mode": mode,
+                        "spec": spec,
+                        "status": run_status,
+                        "steps": step_count,
+                        "duration_s": duration_s,
+                        "summary": final_result or last_say or "",
+                    }
+                )
+            except Exception:
+                pass
+            if use_overlay:
+                def _auto_hide() -> None:
+                    time.sleep(1.8)
+                    if not self.is_running():
+                        self.overlay.hide()
+                threading.Thread(target=_auto_hide, daemon=True).start()
             with self._lock:
                 self._proc = None
                 self._running = False

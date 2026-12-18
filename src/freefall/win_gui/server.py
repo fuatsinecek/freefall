@@ -14,8 +14,10 @@ from freefall import __version__
 
 from .bridge import (
     FreefallGuiRunner,
+    clear_history,
     get_public_config,
     load_gui_config,
+    load_history,
     ping_provider,
     run_freefall_doctor,
     update_gui_config,
@@ -100,6 +102,10 @@ class FreefallGuiHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "windows": list_windows()})
             return
 
+        if path == "/api/history":
+            self._send_json(200, {"ok": True, "items": load_history()})
+            return
+
         if path == "/api/screenshot":
             try:
                 b64, meta = capture_preview()
@@ -172,14 +178,29 @@ class FreefallGuiHandler(BaseHTTPRequestHandler):
 
         if path == "/api/run":
             try:
+                raw_hwnd = body.get("target_hwnd")
+                target_hwnd = int(raw_hwnd) if raw_hwnd else None
                 res = self.state.runner.start(
                     goal=str(body.get("goal") or ""),
                     mode=str(body.get("mode") or "") or None,
                     provider_override=str(body.get("provider") or "").strip() or None,
+                    target_hwnd=target_hwnd,
+                    use_overlay=bool(body.get("use_overlay", True)),
                 )
                 self._send_json(200, res)
             except Exception as exc:
                 self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/history/clear":
+            clear_history()
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/overlay/test":
+            self.state.runner.overlay.move_to(960, 480, "working", "Freefall Companion")
+            threading.Timer(2.0, self.state.runner.overlay.hide).start()
+            self._send_json(200, {"ok": True})
             return
 
         if path == "/api/stop":

@@ -32,9 +32,10 @@ Freefall for Windows is a voice and screen agent for **Windows 10 & 11** (plus m
 
 **Windows 10 / 11 is ready to run now** — no preview CLI guesswork. `freefall gui` launches the Windows desktop UI built directly on top of the full Freefall Python engine:
 
-- **Mac-Parity Freefall Interface:** Warm graphite dark & light themes, coral teardrop pointer overlay, `Ctrl+Space` voice trigger, live step timeline (`Now` card with elapsed timer), and compact settings sheet.
+- **Mac-Parity Freefall Interface:** Warm graphite dark & light themes, **real floating coral teardrop companion overlay** on Windows, `Ctrl+Space` voice trigger, live step timeline (`Now` card with elapsed timer), **`History` tab**, and compact settings sheet.
+- **Native Windows System Tray & Popover:** Run **`freefall-windows-tray.bat`** (or `freefall gui --tray --compact`) to pin Freefall next to the Windows clock with a one-click `420px` popover.
 - **Multi-Provider Support:** Connect **Google Gemini**, **Anthropic Claude**, **OpenAI (ChatGPT API)**, **OpenRouter**, **DeepSeek**, **Ollama**, **LM Studio**, or test immediately with **Demo (`fake:demo`)**.
-- **Voice + Live Screen Control:** Turkish (`tr-TR`) & English (`en-US`) voice commands, real-time `freefall run` SSE streaming, and **Dry-run** (safe preview) / **Drive** execution modes.
+- **Voice + Three Modes (`Dry-run` / `Background` / `Drive`):** Turkish (`tr-TR`) & English (`en-US`) voice commands, real-time `freefall run` SSE streaming, **`Background` mode** (Win32 `PostMessageW` inside a target HWND while your cursor stays put, refusing `ApplicationFrameHost.exe`/`WindowsTerminal.exe` and `ES_PASSWORD` fields), **Dry-run** (safe preview), and **Drive** modes.
 - **Hardware-Aware Local Vision Advisor:** Detects your Windows GPU VRAM, system RAM, and CPU to recommend compatible Vision models in **Ollama** (`qwen2.5vl:3b`, `gemma3:4b`, `qwen2.5vl:7b`, `minicpm-v:8b`, `llama3.2-vision:11b`, `gemma3:12b`).
 - **Safety First:** Built-in `Esc × 2` global emergency stop, Turkish + English spoken stop words (`dur`, `durdur`, `iptal`, `vazgeç`, `stop`, `cancel`), and `freefall doctor` diagnostics inside the UI.
 
