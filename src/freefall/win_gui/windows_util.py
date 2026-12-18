@@ -128,18 +128,20 @@ def capture_preview(
         py = int(round((float(marker["y"]) / fh) * (h - 1)))
         px = max(0, min(w - 1, px))
         py = max(0, min(h - 1, py))
-        color = (56, 189, 248)
-        draw.ellipse([px - 22, py - 22, px + 22, py + 22], outline=color, width=3)
-        draw.ellipse([px - 6, py - 6, px + 6, py + 6], fill=color)
-        draw.line([px - 32, py, px - 10, py], fill=color, width=2)
-        draw.line([px + 10, py, px + 32, py], fill=color, width=2)
-        draw.line([px, py - 32, px, py - 10], fill=color, width=2)
-        draw.line([px, py + 10, px, py + 32], fill=color, width=2)
-        label = str(marker.get("label") or "TARGET")[:40]
+        # Signature Freefall coral teardrop pointer overlay
+        coral = (239, 100, 67)
+        white = (255, 255, 255)
+        draw.ellipse([px - 22, py - 22, px + 22, py + 22], outline=(239, 100, 67), width=2)
+        draw.ellipse([px - 14, py - 14, px + 14, py + 14], outline=(255, 255, 255), width=2)
+        drop = [(px, py), (px + 18, py + 7), (px + 12, py + 18), (px + 3, py + 14)]
+        draw.polygon(drop, fill=coral, outline=white)
+        label = str(marker.get("label") or "TARGET")[:38]
         bx = min(max(8, px + 26), max(8, w - 260))
-        by = min(max(8, py - 26), max(8, h - 36))
-        draw.rounded_rectangle([bx, by, bx + min(250, max(110, len(label) * 7 + 18)), by + 26], radius=6, fill=(10, 15, 25), outline=color, width=2)
-        draw.text((bx + 8, by + 6), label, fill=(241, 245, 249))
+        by = min(max(8, py - 28), max(8, h - 38))
+        lw = min(250, max(110, len(label) * 7 + 22))
+        draw.rounded_rectangle([bx, by, bx + lw, by + 28], radius=14, fill=(23, 25, 31), outline=(58, 62, 72), width=1)
+        draw.ellipse([bx + 10, by + 10, bx + 18, by + 18], fill=coral)
+        draw.text((bx + 24, by + 7), label, fill=(243, 244, 247))
 
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=82)

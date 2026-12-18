@@ -1,341 +1,1018 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Freefall for Windows — Skydive Alternative for Windows</title>
+  <title>Freefall for Windows</title>
   <style>
-    :root {
-      --bg: #0b0f17;
-      --bg-card: rgba(18, 25, 39, 0.9);
-      --bg-elev: rgba(27, 36, 56, 0.92);
-      --border: rgba(148, 163, 184, 0.17);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #6366f1;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --radius: 14px;
+    /* Official Freefall palette (from app/Sources/FreefallApp/OnboardingStyle.swift & PopoverView) */
+    :root, [data-theme="dark"] {
+      --bg-outer: #111318;
+      --surface: #17191f;
+      --surface-2: #1c1f26;
+      --card: #22252d;
+      --card-inner: #14161b;
+      --card-on: #3a2620;
+      --track: #0f1115;
+      --track-active: #252831;
+      --ink: #f3f4f7;
+      --ink2: #b4b9c4;
+      --ink3: #7f8694;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.14);
+      --coral: #ef6443;
+      --coral-soft: rgba(239, 100, 67, 0.16);
+      --action: #c93c12;
+      --action-hover: #df4719;
+      --accent-text: #ff9a78;
+      --ok: #4fd39a;
+      --ok-soft: rgba(79, 211, 154, 0.14);
+      --amber: #f5b025;
+      --amber-soft: rgba(245, 176, 37, 0.15);
+      --stop: #ef445c;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.07);
+      --kbd-bg: #1f222a;
+      --kbd-border: rgba(255, 255, 255, 0.12);
     }
+    [data-theme="light"] {
+      --bg-outer: #eef0f4;
+      --surface: #ffffff;
+      --surface-2: #fafbfc;
+      --card: #f6f7f9;
+      --card-inner: #f1f3f6;
+      --card-on: #fff3ee;
+      --track: #eceef2;
+      --track-active: #ffffff;
+      --ink: #15171c;
+      --ink2: #50555f;
+      --ink3: #838a97;
+      --line: rgba(21, 23, 28, 0.09);
+      --line-strong: rgba(21, 23, 28, 0.15);
+      --coral: #e85a37;
+      --coral-soft: rgba(232, 90, 55, 0.13);
+      --action: #c93c12;
+      --action-hover: #b2330d;
+      --accent-text: #b33a10;
+      --ok: #137a50;
+      --ok-soft: rgba(19, 122, 80, 0.11);
+      --amber: #d48a00;
+      --amber-soft: rgba(212, 138, 0, 0.12);
+      --stop: #e12d4b;
+      --shadow: 0 20px 50px rgba(21, 23, 28, 0.12), 0 0 0 1px rgba(21, 23, 28, 0.07);
+      --kbd-bg: #ffffff;
+      --kbd-border: rgba(21, 23, 28, 0.14);
+    }
+
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-      background:
-        radial-gradient(900px 500px at 10% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
-        radial-gradient(800px 500px at 90% -15%, rgba(99, 102, 241, 0.15), transparent 60%),
-        var(--bg);
-      color: var(--text);
-      min-height: 100vh;
+      font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg-outer);
+      color: var(--ink);
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1240px;
+      display: grid;
+      grid-template-columns: 420px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+      margin: auto;
+    }
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+    }
+
+    /* -------- LEFT: ICONIC FREEFALL POPOVER -------- */
+    .popover {
+      background: var(--surface);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
-    header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding: 12px 20px; border-bottom: 1px solid var(--border);
-      background: rgba(11, 15, 23, 0.92); backdrop-filter: blur(12px);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo-badge {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #07101d;
-    }
-    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
-    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .tab-btn, .pill-btn {
-      border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
-      padding: 8px 13px; border-radius: 10px; cursor: pointer; font-size: 12.5px; font-weight: 600;
-    }
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.22));
-      border-color: var(--accent); color: #fff;
-    }
-    .esc-badge {
-      font-size: 11.5px; color: #fca5a5;
-      background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35);
-      padding: 6px 10px; border-radius: 999px; font-weight: 600;
-    }
-    main { flex: 1; padding: 16px 20px 22px; max-width: 1420px; width: 100%; margin: 0 auto; }
-    .view { display: none; }
-    .view.active { display: block; }
 
-    .dock {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 14px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;
+    .pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px 14px;
     }
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .win-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink3);
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 2px;
+    }
+
+    .head-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink2);
+    }
+    .state-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+    .state-dot.listening, .state-dot.working { background: var(--coral); }
+    .state-dot.waiting { background: var(--amber); }
+    .state-dot.error, .state-dot.stopped { background: var(--stop); }
+    .state-dot.idle { background: var(--ink3); }
+    .state-dot.done { background: var(--ok); }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--ink2);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--card); color: var(--ink); }
+
+    /* Prompt bar matching Freefall Mac PopoverView */
+    .prompt-wrap { padding: 0 18px 14px; }
+    .prompt-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-inner);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 8px 10px 8px 8px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .prompt-box:focus-within {
+      border-color: var(--coral);
+      box-shadow: 0 0 0 3px var(--coral-soft);
+    }
     .mic-btn {
-      width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.45);
-      background: rgba(56, 189, 248, 0.14); color: var(--accent); cursor: pointer; font-size: 19px; flex-shrink: 0;
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 2px solid var(--coral);
+      background: var(--coral-soft);
+      color: var(--coral);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background 0.15s ease;
     }
-    .mic-btn.listening { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fecaca; animation: pulse 1.2s infinite; }
-    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5);} 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0);} 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0);} }
-    .cmd-input {
-      flex: 1; min-width: 240px; height: 46px; background: rgba(9, 13, 22, 0.85); color: var(--text);
-      border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; font-size: 14px; outline: none;
+    .mic-btn:hover { transform: scale(1.04); }
+    .mic-btn.listening {
+      background: var(--coral);
+      color: #fff;
+      box-shadow: 0 0 0 6px rgba(239, 100, 67, 0.24), 0 0 0 13px rgba(239, 100, 67, 0.12);
+      animation: micPulse 1.3s ease-out infinite;
     }
-    .cmd-input:focus { border-color: var(--accent); }
-    .btn-primary {
-      height: 44px; padding: 0 18px; border: none; border-radius: 11px;
-      background: linear-gradient(135deg, #38bdf8, #6366f1); color: #06101d; font-weight: 700; font-size: 13.5px; cursor: pointer;
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 100, 67, 0.45), 0 0 0 0 rgba(239, 100, 67, 0.2); }
+      70% { box-shadow: 0 0 0 7px rgba(239, 100, 67, 0.15), 0 0 0 15px rgba(239, 100, 67, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 100, 67, 0), 0 0 0 0 rgba(239, 100, 67, 0); }
     }
-    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-danger {
-      height: 44px; padding: 0 16px; border: 1px solid rgba(239, 68, 68, 0.55);
-      background: rgba(239, 68, 68, 0.16); color: #fecaca; border-radius: 11px; font-weight: 700; font-size: 13px; cursor: pointer;
+
+    .prompt-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14.5px;
+      font-family: inherit;
     }
-    .mode-chip {
-      padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 600;
-      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.85); color: var(--muted); cursor: pointer;
+    .prompt-input::placeholder { color: var(--ink3); }
+
+    .kbd-chip {
+      font-family: "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink2);
+      background: var(--kbd-bg);
+      border: 1px solid var(--kbd-border);
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .mode-chip.active { color: #fff; border-color: var(--accent); background: rgba(56, 189, 248, 0.18); }
-    select, input[type="text"], input[type="password"] {
-      background: rgba(9, 13, 22, 0.85); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 13px;
+    .kbd-chip:hover { color: var(--ink); border-color: var(--coral); }
+
+    /* Segmented control matching Mac exactly */
+    .mode-wrap { padding: 0 18px 16px; }
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--track);
+      padding: 3px;
+      border-radius: 12px;
+      gap: 2px;
     }
-    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
-    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink2);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .card-title { font-size: 13.5px; font-weight: 700; margin: 0; }
-    .subtle { font-size: 12px; color: var(--muted); }
+    .seg-btn.active {
+      background: var(--track-active);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    }
+    .mode-note {
+      margin: 10px 2px 0;
+      font-size: 13px;
+      color: var(--ink2);
+      line-height: 1.4;
+    }
+
+    .divider { height: 1px; background: var(--line); }
+
+    /* Now Section + Timeline Card */
+    .now-section { padding: 14px 18px 16px; }
+    .section-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink3);
+      margin: 0 0 10px 2px;
+    }
+    .now-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 15px 15px 14px;
+    }
+    .now-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .now-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .now-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .elapsed {
+      font-family: "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink2);
+    }
+    .stop-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stop-pill:hover { border-color: var(--stop); }
+    .stop-sq {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: var(--stop);
+    }
+    .run-pill {
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--action);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .run-pill:hover { background: var(--action-hover); }
+    .run-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Step timeline matching Freefall Mac screenshot */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .step-row {
+      display: grid;
+      grid-template-columns: 22px 1fr auto;
+      gap: 11px;
+      align-items: center;
+      position: relative;
+      padding: 7px 0;
+    }
+    .step-row:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 26px;
+      bottom: -8px;
+      width: 1.5px;
+      background: var(--line-strong);
+    }
+    .step-icon {
+      width: 21px;
+      height: 21px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      z-index: 1;
+      background: var(--card);
+    }
+    .step-icon.done {
+      background: var(--coral-soft);
+      color: var(--coral);
+    }
+    .step-icon.active {
+      border: 2.5px solid var(--amber);
+      background: var(--card);
+    }
+    .step-icon.pending {
+      border: 1.5px solid var(--ink3);
+      opacity: 0.65;
+    }
+    .step-icon.error {
+      background: rgba(239, 68, 92, 0.18);
+      color: var(--stop);
+    }
+    .step-text {
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: var(--ink2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .step-row.done .step-text { color: var(--ink); font-weight: 500; }
+    .step-row.active .step-text { color: var(--ink); font-weight: 700; }
+    .step-row.error .step-text { color: var(--stop); font-weight: 600; }
+    .step-time {
+      font-family: "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink3);
+    }
+    .step-row.active .step-time { color: var(--amber); font-weight: 600; }
+
+    .log-toggle-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink3);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .link-btn:hover { color: var(--accent-text); }
+    .raw-log {
+      display: none;
+      margin-top: 8px;
+      background: var(--card-inner);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      max-height: 170px;
+      overflow-y: auto;
+      font-family: "Cascadia Code", ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: var(--ink2);
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .raw-log.open { display: block; }
+
+    /* Popover footer bar */
+    .pop-foot {
+      padding: 11px 18px 14px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-2);
+    }
+    .provider-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      max-width: 245px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .provider-chip:hover { border-color: var(--coral); }
+    .mini-select {
+      background: var(--card);
+      color: var(--ink2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* -------- RIGHT: DESKTOP PREVIEW / SETTINGS PANEL -------- */
+    .stage {
+      background: var(--surface);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stage-tabs {
+      display: inline-flex;
+      background: var(--track);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+    .stage-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink2);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .stage-tab.active {
+      background: var(--track-active);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    }
+
+    .stage-body { padding: 18px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .pane { display: none; flex-direction: column; gap: 14px; }
+    .pane.active { display: flex; }
+
     .screen-frame {
-      width: 100%; aspect-ratio: 16 / 9; background: #05080f; border-radius: 10px;
-      border: 1px solid var(--border); overflow: hidden; display: grid; place-items: center;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0a0b0e;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
     }
     .screen-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .feed {
-      max-height: 430px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-      font-family: "Cascadia Code", Consolas, monospace;
+
+    .hint-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--ink3);
     }
-    .feed-item {
-      background: rgba(11, 16, 28, 0.88); border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 11px; font-size: 12px; line-height: 1.45; word-break: break-word;
+    .hint-bar code {
+      font-family: "Cascadia Code", ui-monospace, Consolas, monospace;
+      color: var(--ink2);
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      border-radius: 5px;
     }
-    .feed-item.done { border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.08); font-family: inherit; font-size: 13px; }
-    .feed-item.error { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.09); }
-    .providers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-    .provider-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 14px; display: flex; flex-direction: column; gap: 9px;
+
+    /* Settings rows matching macOS SettingsView */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
     }
-    .provider-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35); }
+    .model-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .model-card.selected {
+      background: var(--card-on);
+      border-color: var(--coral);
+    }
+    .model-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .model-card strong { font-size: 13.5px; color: var(--ink); }
+    .field-label { font-size: 11.5px; color: var(--ink2); display: flex; align-items: center; justify-content: space-between; }
+    .field {
+      width: 100%;
+      background: var(--card-inner);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    .field:focus { border-color: var(--coral); }
+
+    .btn-ghost {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--coral); color: var(--accent-text); }
+    .btn-accent {
+      border: none;
+      background: var(--action);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-accent:hover { background: var(--action-hover); }
+
     .badge {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14); color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card-inner);
+      color: var(--ink2);
+      border: 1px solid var(--line);
     }
-    .badge.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
-    .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; }
-    pre {
-      margin: 0; padding: 12px; border-radius: 10px; background: #060910; border: 1px solid var(--border);
-      font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; overflow-x: auto; white-space: pre-wrap;
+    .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink3); font-weight: 600; }
+
+    pre.doctor {
+      margin: 0;
+      padding: 13px;
+      background: var(--card-inner);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-family: "Cascadia Code", ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--ink2);
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
     }
-    footer {
-      padding: 10px 20px; border-top: 1px solid var(--border);
-      display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; gap: 8px;
+    .win-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
     }
-    a { color: var(--accent); text-decoration: none; }
+    .win-item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 12px;
+      color: var(--ink2);
+      font-family: "Cascadia Code", ui-monospace, Consolas, monospace;
+    }
+    .hw-bar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink2);
+    }
+    .hw-bar strong { color: var(--ink); }
+    .subtle { font-size: 12px; color: var(--ink3); }
+    .notice-ok { color: var(--ok); font-size: 11.5px; }
+    .notice-err { color: var(--stop); font-size: 11.5px; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="logo-badge">FF</div>
-      <div>
-        <h1>Freefall for Windows <span class="subtle">• Skydive Alternative for Windows</span></h1>
-        <p>Talk, it clicks — Built directly on the open-source Freefall brain (MIT)</p>
-      </div>
-    </div>
-    <div class="nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('control', this)">Control Center</button>
-      <button class="tab-btn" onclick="switchTab('providers', this)">Providers (Gemini / Claude / GPT / Ollama)</button>
-      <button class="tab-btn" onclick="switchTab('hardware', this)">Local Hardware &amp; Ollama</button>
-      <button class="tab-btn" onclick="switchTab('doctor', this)">Diagnostics &amp; Windows</button>
-      <span class="esc-badge">Emergency Stop: Esc × 2</span>
-    </div>
-  </header>
-
-  <main>
-    <!-- CONTROL CENTER -->
-    <section id="tab-control" class="view active">
-      <div class="dock">
-        <div class="row">
-          <button id="mic-btn" class="mic-btn" title="Voice command (TR / EN)" onclick="toggleVoice()">🎙️</button>
-          <input id="goal-input" class="cmd-input" type="text" placeholder="Ask Freefall to do something (e.g. 'Click the Start button' or Turkish 'Ekranı kontrol et')..." onkeydown="if(event.key==='Enter') runFreefall()" />
-          <button id="run-btn" class="btn-primary" onclick="runFreefall()">Run Task</button>
-          <button id="stop-btn" class="btn-danger" onclick="stopFreefall()">Stop (Esc×2)</button>
+  <div class="shell">
+    <!-- LEFT: AUTHENTIC FREEFALL POPOVER -->
+    <section class="popover" aria-label="Freefall control popover">
+      <div class="pop-head">
+        <div class="brand">
+          <!-- Freefall iconic coral teardrop pointer -->
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M5.5 4.2C4.7 3.8 3.8 4.6 4.1 5.5L8.9 19.6C10.1 23.1 14.3 24.9 17.8 23.3C21.4 21.7 23.1 17.5 21.5 13.9C20.5 11.7 18.6 10.2 16.4 9.2L5.5 4.2Z" fill="#EF6443" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+            <ellipse cx="15.2" cy="14.6" rx="2.6" ry="3.8" transform="rotate(-24 15.2 14.6)" fill="rgba(255,255,255,0.28)"/>
+          </svg>
+          <span class="brand-name">Freefall</span>
+          <span class="win-tag">Windows</span>
         </div>
-        <div class="row" style="justify-content:space-between;">
-          <div class="row">
-            <button class="mode-chip active" data-mode="dry-run" onclick="setMode('dry-run', this)">Dry-Run (Safe Preview)</button>
-            <button class="mode-chip" data-mode="live" onclick="setMode('live', this)">Live Control (Mouse + Keys)</button>
-          </div>
-          <div class="row">
-            <span class="subtle">Provider:</span>
-            <select id="quick-provider" onchange="onQuickProviderChange()">
-              <option value="fake">Demo Mode (fake:demo)</option>
-              <option value="ollama">Ollama (Local Vision)</option>
-              <option value="gemini">Google Gemini</option>
-              <option value="anthropic">Anthropic Claude</option>
-              <option value="openai">OpenAI (ChatGPT API)</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="deepseek">DeepSeek</option>
-              <option value="lmstudio">LM Studio (Local)</option>
-            </select>
-            <select id="lang-select" onchange="saveGeneral()">
-              <option value="tr">Türkçe (TR)</option>
-              <option value="en">English (EN)</option>
-              <option value="auto">Auto</option>
-            </select>
-          </div>
+        <div class="head-right">
+          <span class="state-pill">
+            <span id="state-dot" class="state-dot done"></span>
+            <span id="state-text">Ready</span>
+          </span>
+          <button class="icon-btn" title="Toggle light / dark theme" onclick="toggleTheme()" aria-label="Toggle theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+          <button class="icon-btn" title="Settings &amp; Models" onclick="openStageTab('models')" aria-label="Settings">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Live Desktop Capture &amp; Target Overlay</h2>
-            <div class="row">
-              <span id="status-badge" class="badge">Ready</span>
-              <button class="pill-btn" onclick="refreshPreview()">↻ Refresh Screen</button>
+      <!-- Voice + Command capsule -->
+      <div class="prompt-wrap">
+        <div class="prompt-box">
+          <button id="mic-btn" class="mic-btn" title="Hold or click to speak (Ctrl+Space)" onclick="toggleVoice()" aria-label="Voice input">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="3" width="6" height="11" rx="3"/>
+              <path d="M5 11a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="18" x2="12" y2="21"/>
+            </svg>
+          </button>
+          <input id="goal-input" class="prompt-input" type="text" placeholder="Ask Freefall to do something" onkeydown="if(event.key==='Enter') runFreefall()" />
+          <button class="kbd-chip" onclick="toggleVoice()" title="Shortcut: Ctrl+Space">^Space</button>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mode-wrap">
+        <div class="segmented" role="tablist">
+          <button class="seg-btn active" data-mode="dry-run" onclick="setMode('dry-run', this)">Dry-run</button>
+          <button class="seg-btn" data-mode="live" onclick="setMode('live', this)">Drive</button>
+        </div>
+        <p id="mode-note" class="mode-note">Plans every click and key on your screen, and posts nothing.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Now Card -->
+      <div class="now-section">
+        <div class="section-label">Now</div>
+        <div class="now-card">
+          <div class="now-head">
+            <span id="now-title" class="now-title">Ready for a task</span>
+            <div class="now-actions">
+              <span id="elapsed-timer" class="elapsed">0:00</span>
+              <button id="run-btn" class="run-pill" onclick="runFreefall()">Run</button>
+              <button id="stop-btn" class="stop-pill" onclick="stopFreefall()" style="display:none;">
+                <span class="stop-sq"></span> Stop
+              </button>
             </div>
           </div>
-          <div class="screen-frame">
-            <img id="preview-img" alt="Windows Screen Preview" />
-          </div>
-          <div id="mode-hint" class="subtle">
-            <strong>Dry-Run (Default):</strong> Captures screen through the real Freefall brain, plans every click/type, and injects nothing.
-          </div>
-        </div>
 
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">Real-Time Freefall Engine Output</h2>
-            <label class="subtle" style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+          <div id="timeline" class="timeline">
+            <div class="step-row done">
+              <span class="step-icon done">✓</span>
+              <span class="step-text">Freefall Windows engine ready</span>
+              <span class="step-time">0.0 s</span>
+            </div>
+            <div class="step-row">
+              <span class="step-icon pending"></span>
+              <span class="step-text">Speak or type a request above</span>
+              <span class="step-time">—</span>
+            </div>
+            <div class="step-row">
+              <span class="step-icon pending"></span>
+              <span class="step-text">Review planned target on screen</span>
+              <span class="step-time">—</span>
+            </div>
+          </div>
+
+          <div class="log-toggle-row">
+            <button class="link-btn" onclick="toggleRawLog()">Show engine log</button>
+            <label class="subtle" style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
               <input id="speak-chk" type="checkbox" checked onchange="saveGeneral()" /> Speak replies
             </label>
           </div>
-          <div id="feed" class="feed">
-            <div class="feed-item done">Freefall Windows Desktop UI is ready. Press <strong>Run Task</strong> in <code>Dry-Run</code> with <code>fake:demo</code> or configure Gemini, Claude, OpenAI, or Ollama in <strong>Providers</strong>.</div>
+          <div id="raw-log" class="raw-log"></div>
+        </div>
+      </div>
+
+      <!-- Popover Footer -->
+      <div class="pop-foot">
+        <button id="provider-chip" class="provider-chip" onclick="openStageTab('models')" title="Change model or API key">
+          <span class="state-dot done" style="width:7px;height:7px;"></span>
+          <span id="provider-chip-text">Demo · fake:demo</span>
+        </button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="lang-select" class="mini-select" onchange="saveGeneral()" aria-label="Language">
+            <option value="tr">TR</option>
+            <option value="en">EN</option>
+            <option value="auto">Auto</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: SCREEN STAGE & SETTINGS -->
+    <section class="stage">
+      <div class="stage-head">
+        <div class="stage-tabs" role="tablist">
+          <button class="stage-tab active" data-stage="preview" onclick="openStageTab('preview')">Screen</button>
+          <button class="stage-tab" data-stage="models" onclick="openStageTab('models')">Models</button>
+          <button class="stage-tab" data-stage="hardware" onclick="openStageTab('hardware')">Local &amp; GPU</button>
+          <button class="stage-tab" data-stage="doctor" onclick="openStageTab('doctor')">Doctor</button>
+        </div>
+        <button class="btn-ghost" onclick="refreshPreview()">↻ Refresh Screen</button>
+      </div>
+
+      <div class="stage-body">
+        <!-- PREVIEW PANE -->
+        <div id="pane-preview" class="pane active">
+          <div class="screen-frame">
+            <img id="preview-img" alt="Windows desktop preview" />
+          </div>
+          <div class="hint-bar">
+            <span>Press <code>Esc</code> twice anywhere to stop • Spoken stop: <code>stop</code> <code>dur</code> <code>iptal</code></span>
+            <span id="preview-meta">Windows 10 / 11 • MIT</span>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- PROVIDERS TAB -->
-    <section id="tab-providers" class="view">
-      <div class="card" style="margin-bottom:14px;">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Multi-Provider Model &amp; API Setup</h2>
-            <div class="subtle">Keys are saved locally in <code>%USERPROFILE%\.freefall\win_gui_config.json</code> and passed only to the Freefall child process.</div>
+        <!-- MODELS / PROVIDERS PANE -->
+        <div id="pane-models" class="pane">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:14px; font-weight:700;">Models &amp; API Keys</div>
+              <div class="subtle">Saved locally in <code>%USERPROFILE%\.freefall\win_gui_config.json</code>. Passed only to the Freefall child process.</div>
+            </div>
+            <button class="btn-accent" onclick="saveAllProviders()">Save Changes</button>
           </div>
-          <button class="btn-primary" style="height:38px;" onclick="saveAllProviders()">Save All Settings</button>
+          <select id="quick-provider" style="display:none;" onchange="saveGeneral()">
+            <option value="fake">Demo</option>
+            <option value="ollama">Ollama</option>
+            <option value="gemini">Gemini</option>
+            <option value="anthropic">Claude</option>
+            <option value="openai">OpenAI</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="lmstudio">LM Studio</option>
+          </select>
+          <div id="providers-grid" class="settings-grid"></div>
         </div>
-      </div>
-      <div id="providers-grid" class="providers-grid"></div>
-    </section>
 
-    <!-- HARDWARE & OLLAMA TAB -->
-    <section id="tab-hardware" class="view">
-      <div class="card" style="margin-bottom:14px;">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title">Windows Hardware &amp; Local Vision Models (Ollama)</h2>
-            <div id="hw-summary" class="subtle">Detecting Windows GPU, RAM, and Ollama...</div>
+        <!-- LOCAL HARDWARE & OLLAMA PANE -->
+        <div id="pane-hardware" class="pane">
+          <div class="hw-bar">
+            <span id="hw-summary">Detecting GPU, VRAM, RAM, and Ollama...</span>
+            <button class="btn-ghost" onclick="loadHardware()">↻ Rescan</button>
           </div>
-          <button class="pill-btn" onclick="loadHardware()">↻ Rescan</button>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vision Model</th>
+                  <th>VRAM Est.</th>
+                  <th>Fit</th>
+                  <th>Best For</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="vision-body"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
-      <div class="card">
-        <h3 class="card-title">Recommended Local Vision Models for Screen Agents</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>VRAM Est.</th>
-              <th>Compatibility</th>
-              <th>Role</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="vision-body"></tbody>
-        </table>
+
+        <!-- DOCTOR & WINDOWS PANE -->
+        <div id="pane-doctor" class="pane">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:13.5px;">freefall doctor</strong>
+            <button class="btn-ghost" onclick="loadDoctor()">Run Check</button>
+          </div>
+          <pre id="doctor-out" class="doctor">Click "Run Check" to inspect displays, provider keys, and local servers.</pre>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+            <strong style="font-size:13.5px;">Visible Windows</strong>
+            <button class="btn-ghost" onclick="loadWindows()">↻ Refresh</button>
+          </div>
+          <div id="windows-list" class="win-list"></div>
+        </div>
       </div>
     </section>
-
-    <!-- DOCTOR & WINDOWS TAB -->
-    <section id="tab-doctor" class="view">
-      <div class="card" style="margin-bottom:14px;">
-        <div class="card-head">
-          <h2 class="card-title">Freefall Doctor (Native Engine Check)</h2>
-          <button class="pill-btn" onclick="loadDoctor()">Run <code>freefall doctor</code></button>
-        </div>
-        <pre id="doctor-out">Click "Run freefall doctor" to inspect displays, provider env checks, and local servers.</pre>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Visible Windows</h2>
-          <button class="pill-btn" onclick="loadWindows()">↻ Refresh Windows</button>
-        </div>
-        <div id="windows-list" class="feed" style="max-height:260px;"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <span>Freefall for Windows • MIT License • Based on <a href="https://github.com/walidboulanouar/freefall" target="_blank" rel="noopener">walidboulanouar/freefall</a></span>
-    <span>Emergency Stop: Press <strong>Esc × 2</strong> • Spoken stop words: <code>stop</code>, <code>dur</code>, <code>iptal</code></span>
-  </footer>
+  </div>
 
   <script>
     let cfg = null;
     let currentMode = 'dry-run';
     let recognition = null;
     let listening = false;
+    let timerHandle = null;
+    let runStartMs = 0;
+    let lastStepMs = 0;
+    let timelineSteps = [];
 
-    function switchTab(id, btn) {
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('tab-' + id).classList.add('active');
-      btn.classList.add('active');
-      if (id === 'providers') renderProviders();
-      if (id === 'hardware') loadHardware();
-      if (id === 'doctor') { loadDoctor(); loadWindows(); }
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    }
+
+    function openStageTab(name) {
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.stage-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('pane-' + name).classList.add('active');
+      const tab = document.querySelector(`.stage-tab[data-stage="${name}"]`);
+      if (tab) tab.classList.add('active');
+      if (name === 'models') renderProviders();
+      if (name === 'hardware') loadHardware();
+      if (name === 'doctor') { loadDoctor(); loadWindows(); }
+    }
+
+    function toggleRawLog() {
+      const el = document.getElementById('raw-log');
+      el.classList.toggle('open');
+    }
+
+    function setStateBadge(kind, text) {
+      const dot = document.getElementById('state-dot');
+      dot.className = 'state-dot ' + kind;
+      document.getElementById('state-text').textContent = text;
     }
 
     function setMode(mode, btn) {
       currentMode = mode;
-      document.querySelectorAll('.mode-chip').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      document.getElementById('mode-hint').innerHTML = mode === 'live'
-        ? '<strong>Live Mode:</strong> Real mouse clicks and typing on Windows. Safety risk checks + <strong>Esc × 2</strong> active.'
-        : '<strong>Dry-Run (Default):</strong> Captures screen through the real Freefall brain, plans every click/type, and injects nothing.';
+      document.getElementById('mode-note').textContent = mode === 'live'
+        ? 'Controls your pointer and keys. Press Esc twice anywhere to stop.'
+        : 'Plans every click and key on your screen, and posts nothing.';
       saveGeneral();
     }
 
-    function appendFeed(html, cls = '') {
-      const el = document.getElementById('feed');
-      const d = document.createElement('div');
-      d.className = 'feed-item ' + cls;
-      d.innerHTML = html;
-      el.prepend(d);
+    function updateProviderChip() {
+      if (!cfg) return;
+      const p = document.getElementById('quick-provider').value || cfg.provider || 'fake';
+      const info = (cfg.providers || {})[p] || {};
+      const model = (cfg.models && cfg.models[p]) || info.default_model || 'demo';
+      const shortLabel = {
+        fake: 'Demo', ollama: 'Ollama', lmstudio: 'LM Studio',
+        gemini: 'Gemini', anthropic: 'Claude', openai: 'OpenAI',
+        openrouter: 'OpenRouter', deepseek: 'DeepSeek'
+      }[p] || p;
+      document.getElementById('provider-chip-text').textContent = `${shortLabel} · ${model}`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      runStartMs = Date.now();
+      lastStepMs = runStartMs;
+      const el = document.getElementById('elapsed-timer');
+      el.textContent = '0:00';
+      timerHandle = setInterval(() => {
+        const s = Math.floor((Date.now() - runStartMs) / 1000);
+        el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }, 250);
+    }
+
+    function stopTimer() {
+      if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+    }
+
+    function renderTimeline() {
+      const box = document.getElementById('timeline');
+      box.innerHTML = '';
+      for (const st of timelineSteps) {
+        const row = document.createElement('div');
+        row.className = 'step-row ' + (st.status || '');
+        const sym = st.status === 'done' ? '✓' : (st.status === 'error' ? '!' : '');
+        row.innerHTML = `
+          <span class="step-icon ${st.status || 'pending'}">${sym}</span>
+          <span class="step-text" title="${st.text.replace(/"/g, '&quot;')}">${st.text}</span>
+          <span class="step-time">${st.time || '—'}</span>
+        `;
+        box.appendChild(row);
+      }
+    }
+
+    function addStep(text, status = 'done', timeLabel = null) {
+      const now = Date.now();
+      const dt = ((now - (lastStepMs || now)) / 1000).toFixed(1) + ' s';
+      lastStepMs = now;
+      for (const s of timelineSteps) {
+        if (s.status === 'active') { s.status = 'done'; if (!s.time || s.time === 'working') s.time = dt; }
+      }
+      timelineSteps.push({ text, status, time: timeLabel || (status === 'active' ? 'working' : dt) });
+      if (timelineSteps.length > 7) timelineSteps = timelineSteps.slice(-7);
+      renderTimeline();
+    }
+
+    function appendRawLog(line) {
+      const box = document.getElementById('raw-log');
+      box.textContent += (box.textContent ? '\n' : '') + line;
+      box.scrollTop = box.scrollHeight;
     }
 
     function speakText(text) {
       if (!text || !document.getElementById('speak-chk').checked || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = document.getElementById('lang-select').value === 'tr' ? 'tr-TR' : 'en-US';
+      u.lang = document.getElementById('lang-select').value === 'en' ? 'en-US' : 'tr-TR';
       window.speechSynthesis.speak(u);
     }
 
@@ -347,8 +1024,9 @@
       document.getElementById('quick-provider').value = cfg.provider || 'fake';
       document.getElementById('lang-select').value = cfg.language || 'tr';
       document.getElementById('speak-chk').checked = !!cfg.speak_replies;
-      const chip = document.querySelector(`.mode-chip[data-mode="${currentMode}"]`);
-      if (chip) setMode(currentMode, chip);
+      const btn = document.querySelector(`.seg-btn[data-mode="${currentMode}"]`);
+      if (btn) setMode(currentMode, btn);
+      updateProviderChip();
       if (data.agent && data.agent.screenshot_b64) {
         document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + data.agent.screenshot_b64;
       } else {
@@ -362,6 +1040,9 @@
       const data = await res.json();
       if (data.ok && data.screenshot_b64) {
         document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + data.screenshot_b64;
+        if (data.meta) {
+          document.getElementById('preview-meta').textContent = `${data.meta.capture_w}×${data.meta.capture_h} • Windows 10/11`;
+        }
       }
     }
 
@@ -369,7 +1050,7 @@
       if (!cfg) return;
       const res = await fetch('/api/config', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: currentMode,
           provider: document.getElementById('quick-provider').value,
@@ -378,21 +1059,24 @@
         }),
       });
       const data = await res.json();
-      if (data.ok) cfg = data.config;
-    }
-
-    function onQuickProviderChange() {
-      saveGeneral();
-      renderProviders();
+      if (data.ok) { cfg = data.config; updateProviderChip(); }
     }
 
     async function runFreefall() {
       const goal = document.getElementById('goal-input').value.trim();
       if (!goal) return;
-      document.getElementById('run-btn').disabled = true;
+      document.getElementById('raw-log').textContent = '';
+      document.getElementById('now-title').textContent = goal;
+      document.getElementById('run-btn').style.display = 'none';
+      document.getElementById('stop-btn').style.display = 'inline-flex';
+      timelineSteps = [{ text: `Heard "${goal}"`, status: 'done', time: '0.0 s' }, { text: 'Looking at your screen', status: 'active', time: 'working' }];
+      renderTimeline();
+      startTimer();
+      setStateBadge('working', 'Working');
+
       const res = await fetch('/api/run', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           goal,
           mode: currentMode,
@@ -401,37 +1085,45 @@
       });
       const data = await res.json();
       if (!data.ok) {
-        appendFeed('<strong>Error:</strong> ' + data.error, 'error');
-        document.getElementById('run-btn').disabled = false;
+        stopTimer();
+        setStateBadge('error', 'Error');
+        addStep(data.error || 'Failed to start', 'error', 'err');
+        document.getElementById('run-btn').style.display = 'inline-block';
+        document.getElementById('stop-btn').style.display = 'none';
       }
     }
 
     async function stopFreefall() {
       await fetch('/api/stop', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ reason: 'Stopped via Stop button' }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'Stopped by user' }),
       });
-      document.getElementById('run-btn').disabled = false;
+      stopTimer();
+      document.getElementById('run-btn').style.display = 'inline-block';
+      document.getElementById('stop-btn').style.display = 'none';
     }
 
     function toggleVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { appendFeed('SpeechRecognition unavailable in this browser.', 'error'); return; }
+      if (!SR) { addStep('Voice recognition unavailable in this browser', 'error', '—'); return; }
       const btn = document.getElementById('mic-btn');
       if (listening && recognition) { recognition.stop(); return; }
       recognition = new SR();
       recognition.lang = document.getElementById('lang-select').value === 'en' ? 'en-US' : 'tr-TR';
-      recognition.onstart = () => { listening = true; btn.classList.add('listening'); };
-      recognition.onend = () => { listening = false; btn.classList.remove('listening'); };
+      recognition.onstart = () => { listening = true; btn.classList.add('listening'); setStateBadge('listening', 'Listening'); };
+      recognition.onend = () => { listening = false; btn.classList.remove('listening'); if (!timerHandle) setStateBadge('done', 'Ready'); };
       recognition.onresult = (e) => {
         const text = e.results[0][0].transcript;
         document.getElementById('goal-input').value = text;
-        appendFeed(`<strong>Voice:</strong> "${text}"`, 'done');
         runFreefall();
       };
       recognition.start();
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.code === 'Space') { e.preventDefault(); toggleVoice(); }
+    });
 
     function renderProviders() {
       if (!cfg) return;
@@ -445,28 +1137,28 @@
         const masked = (cfg.api_keys && cfg.api_keys[key]) || '';
         const hasKey = cfg.has_keys && cfg.has_keys[key];
         const card = document.createElement('div');
-        card.className = 'provider-card' + (active === key ? ' selected' : '');
+        card.className = 'model-card' + (active === key ? ' selected' : '');
         const opts = (info.suggested_models || []).map(m => `<option value="${m}">${m}</option>`).join('');
         const keyHtml = info.needs_key
-          ? `<label class="subtle">${info.env_var} ${hasKey ? '<span class="badge ok">Saved</span>' : '<span class="badge warn">Missing</span>'}</label>
-             <input id="key-${key}" type="password" placeholder="${masked || 'Paste API key...'}" />`
+          ? `<div class="field-label"><span>${info.env_var}</span><span class="badge ${hasKey ? 'ok' : 'amber'}">${hasKey ? 'Saved' : 'Not set'}</span></div>
+             <input id="key-${key}" class="field" type="password" placeholder="${masked || 'Paste API key...'}" />`
           : (key === 'ollama'
-              ? `<label class="subtle">Ollama Base URL</label><input id="url-ollama" type="text" value="${cfg.ollama_base}" />`
+              ? `<div class="field-label"><span>Ollama URL</span></div><input id="url-ollama" class="field" type="text" value="${cfg.ollama_base}" />`
               : (key === 'lmstudio'
-                  ? `<label class="subtle">LM Studio Base URL</label><input id="url-lmstudio" type="text" value="${cfg.lmstudio_base}" />`
-                  : `<span class="badge ok">No API key required</span>`));
+                  ? `<div class="field-label"><span>LM Studio URL</span></div><input id="url-lmstudio" class="field" type="text" value="${cfg.lmstudio_base}" />`
+                  : `<span class="badge ok" style="align-self:flex-start;">Ready offline</span>`));
 
         card.innerHTML = `
-          <div class="card-head">
+          <div class="model-card-head">
             <strong>${info.label}</strong>
-            <button class="pill-btn" onclick="selectProvider('${key}')">${active === key ? 'Selected ✓' : 'Use Provider'}</button>
+            <button class="btn-ghost" onclick="selectProvider('${key}')">${active === key ? 'Active ✓' : 'Select'}</button>
           </div>
-          <label class="subtle">Model</label>
-          <input id="model-${key}" list="dl-${key}" type="text" value="${modelVal}" />
+          <div class="field-label"><span>Model</span></div>
+          <input id="model-${key}" class="field" list="dl-${key}" type="text" value="${modelVal}" />
           <datalist id="dl-${key}">${opts}</datalist>
           ${keyHtml}
-          <div class="row" style="justify-content:space-between; margin-top:4px;">
-            <button class="pill-btn" onclick="testProvider('${key}')">Test Connection</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px;">
+            <button class="btn-ghost" onclick="testProvider('${key}')">Test</button>
             <span id="test-${key}" class="subtle"></span>
           </div>
         `;
@@ -494,45 +1186,46 @@
       const lm = document.getElementById('url-lmstudio');
       if (lm && lm.value.trim()) patch.lmstudio_base = lm.value.trim();
       const res = await fetch('/api/config', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch),
       });
       const data = await res.json();
-      if (data.ok) { cfg = data.config; renderProviders(); }
+      if (data.ok) { cfg = data.config; updateProviderChip(); renderProviders(); }
     }
 
     async function testProvider(key) {
       const el = document.getElementById('test-' + key);
       el.textContent = 'Testing...';
+      el.className = 'subtle';
       const body = { provider: key };
       const m = document.getElementById('model-' + key);
       if (m) body.model = m.value.trim();
       const k = document.getElementById('key-' + key);
       if (k && k.value.trim()) body.api_key = k.value.trim();
       const res = await fetch('/api/providers/test', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       const data = await res.json();
-      el.textContent = (data.ok ? '✓ ' : '✕ ') + (data.message || '');
-      el.style.color = data.ok ? '#86efac' : '#fca5a5';
+      el.textContent = (data.ok ? '✓ ' : '✕ ') + (data.message || '').slice(0, 44);
+      el.className = data.ok ? 'notice-ok' : 'notice-err';
     }
 
     async function loadHardware() {
       const res = await fetch('/api/hardware/recommendations');
       const data = await res.json();
       const hw = data.hardware || {};
-      document.getElementById('hw-summary').textContent =
-        `GPU: ${hw.gpu_name} (${hw.vram_gb} GB VRAM) • RAM: ${hw.ram_gb} GB • CPU: ${hw.cpu_threads} threads • Ollama: ${data.ollama_ok ? 'Running' : 'Not running'}`;
+      document.getElementById('hw-summary').innerHTML =
+        `<strong>${hw.gpu_name}</strong> (${hw.vram_gb} GB VRAM) • <strong>${hw.ram_gb} GB</strong> RAM • ${hw.cpu_threads} threads • Ollama: <strong>${data.ollama_ok ? 'Running' : 'Off'}</strong>`;
       const body = document.getElementById('vision-body');
       body.innerHTML = '';
       for (const m of (data.vision_models || [])) {
-        const cls = m.fit.includes('Optimal') ? 'ok' : (m.fit.includes('Runnable') ? 'warn' : '');
+        const cls = m.fit.includes('Optimal') ? 'ok' : (m.fit.includes('Runnable') ? 'amber' : '');
         const btn = m.installed
-          ? `<button class="pill-btn" onclick="pickOllama('${m.ollama_tag}')">Installed • Select</button>`
-          : `<button class="pill-btn" onclick="pullOllama('${m.ollama_tag}', this)">Pull in Ollama</button>`;
+          ? `<button class="btn-accent" style="padding:5px 11px;font-size:12px;" onclick="pickOllama('${m.ollama_tag}')">Use</button>`
+          : `<button class="btn-ghost" onclick="pullOllama('${m.ollama_tag}', this)">Pull</button>`;
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><strong>${m.name}</strong><div class="subtle">${m.ollama_tag}</div></td>
-          <td>${m.params_b}B • ~${m.vram_gb} GB</td>
+          <td>~${m.vram_gb} GB</td>
           <td><span class="badge ${cls}">${m.fit}</span></td>
           <td class="subtle">${m.role}</td>
           <td>${btn}</td>
@@ -543,18 +1236,17 @@
 
     async function pickOllama(tag) {
       await fetch('/api/config', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ provider: 'ollama', models: { ollama: tag } }),
       });
       await loadStatus();
-      document.querySelector('.tab-btn').click();
-      appendFeed(`<strong>Selected Ollama model:</strong> ${tag}`, 'done');
+      openStageTab('preview');
     }
 
     async function pullOllama(tag, btn) {
       btn.disabled = true; btn.textContent = 'Pulling...';
       const res = await fetch('/api/ollama/pull', {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ model: tag }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: tag }),
       });
       const data = await res.json();
       if (data.ok) loadHardware();
@@ -576,40 +1268,62 @@
       box.innerHTML = '';
       for (const w of (data.windows || [])) {
         const div = document.createElement('div');
-        div.className = 'feed-item';
+        div.className = 'win-item';
         div.textContent = `[${w.exe}] ${w.title} (pid=${w.pid}${w.blocked ? ', private-blocked' : ''})`;
         box.appendChild(div);
       }
+    }
+
+    function parseLineIntoStep(line) {
+      const cmdMatch = line.match(/cmd \d+\.\d+\s+(click|double_click|right_click|move|type|press|scroll|say|done)\s*(.*)/i);
+      if (!cmdMatch) return;
+      const op = cmdMatch[1].toLowerCase();
+      const arg = (cmdMatch[2] || '').trim().replace(/^"|"$/g, '');
+      if (op === 'move') addStep(`Moved to (${arg})`, 'done');
+      else if (op === 'click') addStep(`Clicked (${arg})`, 'done');
+      else if (op === 'double_click') addStep(`Double-clicked (${arg})`, 'done');
+      else if (op === 'right_click') addStep(`Right-clicked (${arg})`, 'done');
+      else if (op === 'type') addStep(`Typed "${arg.slice(0, 32)}"`, 'done');
+      else if (op === 'press') addStep(`Pressed ${arg}`, 'done');
+      else if (op === 'scroll') addStep(`Scrolled (${arg})`, 'done');
+      else if (op === 'say') addStep(arg.slice(0, 48), 'done');
+      else if (op === 'done') addStep('Verified & finished', 'done');
     }
 
     function connectEvents() {
       const es = new EventSource('/api/events');
       es.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
-        const badge = document.getElementById('status-badge');
-        if (msg.type === 'started') {
-          badge.textContent = `Running (${msg.spec})`; badge.className = 'badge warn';
-          appendFeed(`<strong>Started (${msg.mode}):</strong> ${msg.goal} → <code>${msg.spec}</code>`, 'done');
-        } else if (msg.type === 'log') {
-          appendFeed(msg.line);
+        if (msg.type === 'log') {
+          appendRawLog(msg.line);
+          parseLineIntoStep(msg.line);
         } else if (msg.type === 'preview') {
           if (msg.screenshot_b64) document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + msg.screenshot_b64;
         } else if (msg.type === 'done') {
-          badge.textContent = 'Done'; badge.className = 'badge ok';
+          stopTimer();
+          setStateBadge('done', 'Done');
           if (msg.screenshot_b64) document.getElementById('preview-img').src = 'data:image/jpeg;base64,' + msg.screenshot_b64;
-          appendFeed(`<strong>Result:</strong> ${msg.reply}`, 'done');
+          for (const s of timelineSteps) { if (s.status === 'active') s.status = 'done'; }
+          renderTimeline();
           speakText(msg.say || msg.reply);
-          document.getElementById('run-btn').disabled = false;
+          document.getElementById('run-btn').style.display = 'inline-block';
+          document.getElementById('stop-btn').style.display = 'none';
         } else if (msg.type === 'stopped') {
-          badge.textContent = 'Stopped'; badge.className = 'badge';
-          appendFeed(`<strong>Stopped:</strong> ${msg.message}`, 'error');
-          document.getElementById('run-btn').disabled = false;
+          stopTimer();
+          setStateBadge('stopped', 'Stopped');
+          addStep(msg.message || 'Stopped', 'error', 'halt');
+          document.getElementById('run-btn').style.display = 'inline-block';
+          document.getElementById('stop-btn').style.display = 'none';
         } else if (msg.type === 'error') {
-          badge.textContent = 'Error'; badge.className = 'badge';
-          appendFeed(`<strong>Error:</strong> ${msg.message}`, 'error');
-          document.getElementById('run-btn').disabled = false;
+          stopTimer();
+          setStateBadge('error', 'Error');
+          addStep(msg.message || 'Error', 'error', 'err');
+          document.getElementById('run-btn').style.display = 'inline-block';
+          document.getElementById('stop-btn').style.display = 'none';
         } else if (msg.type === 'finished') {
-          document.getElementById('run-btn').disabled = false;
+          stopTimer();
+          document.getElementById('run-btn').style.display = 'inline-block';
+          document.getElementById('stop-btn').style.display = 'none';
         }
       };
     }

@@ -9,41 +9,54 @@
 <p align="center">
   <a href="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml"><img src="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows" alt="Windows 10 / 11">
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14 or later">
-  <img src="https://img.shields.io/badge/Windows-preview-0078D4" alt="Windows preview">
   <img src="https://img.shields.io/badge/Linux-preview-555555" alt="Linux preview">
 </p>
 
-<p align="center"><b>The #1 open-source alternative to OpenAI Skydive. Talk, it clicks.</b></p>
+<p align="center"><b>The #1 open-source alternative to OpenAI Skydive — now on Windows 10 &amp; 11. Talk, it clicks.</b></p>
+
+<p align="center">
+  <a href="#windows-desktop-gui-skydive-alternative-for-windows"><img src="https://img.shields.io/badge/Get%20Freefall-for%20Windows%2010%2F11-0078D4?style=for-the-badge&logo=windows" alt="Get Freefall for Windows"></a>
+  &nbsp;
+  <a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg"><img src="https://img.shields.io/badge/Download-for%20macOS-black?style=for-the-badge&logo=apple" alt="Download Freefall for macOS (DMG)"></a>
+</p>
 
 <p align="center">
   <img src="assets/freefall-hook-talk-small.gif" alt="Freefall in motion: you say what you want, and the Freefall companion flies to the right spot on screen and does it." width="420">
 </p>
 
-Freefall is a voice and screen agent for Mac, Windows and Linux (Windows and Linux in preview) that works with any model: OpenAI, Anthropic, Google Gemini, OpenRouter or a model running on your own machine. It streams your screen and your voice, starts acting while you are still talking, and hands quick judgments to a fast decision model so the big model only plans.
+Freefall for Windows is a voice and screen agent for **Windows 10 & 11** (plus macOS and Linux) that works with any model: **OpenAI (ChatGPT)**, **Anthropic (Claude)**, **Google Gemini**, **OpenRouter**, **DeepSeek**, or a local model running on your own PC via **Ollama** or **LM Studio**. It streams your screen and your voice, matches the Freefall macOS design language, and puts safety controls (`Dry-run`, `Drive`, `Esc × 2`, spoken stop words) front and center.
 
 ## Windows Desktop GUI (Skydive Alternative for Windows)
 
-This Windows edition adds a native **Windows 11 Desktop GUI (`freefall gui`)** on top of the full Freefall Python engine:
+**Windows 10 / 11 is ready to run now** — no preview CLI guesswork. `freefall gui` launches the Windows desktop UI built directly on top of the full Freefall Python engine:
 
+- **Mac-Parity Freefall Interface:** Warm graphite dark & light themes, coral teardrop pointer overlay, `Ctrl+Space` voice trigger, live step timeline (`Now` card with elapsed timer), and compact settings sheet.
 - **Multi-Provider Support:** Connect **Google Gemini**, **Anthropic Claude**, **OpenAI (ChatGPT API)**, **OpenRouter**, **DeepSeek**, **Ollama**, **LM Studio**, or test immediately with **Demo (`fake:demo`)**.
-- **Voice + Live Screen Control:** Turkish (`tr-TR`) & English (`en-US`) voice commands, real-time `freefall run` SSE streaming, target crosshair overlay, and **Dry-Run** (safe preview) / **Live** execution modes.
+- **Voice + Live Screen Control:** Turkish (`tr-TR`) & English (`en-US`) voice commands, real-time `freefall run` SSE streaming, and **Dry-run** (safe preview) / **Drive** execution modes.
 - **Hardware-Aware Local Vision Advisor:** Detects your Windows GPU VRAM, system RAM, and CPU to recommend compatible Vision models in **Ollama** (`qwen2.5vl:3b`, `gemma3:4b`, `qwen2.5vl:7b`, `minicpm-v:8b`, `llama3.2-vision:11b`, `gemma3:12b`).
-- **Safety First:** Built-in `Esc × 2` global emergency stop, Turkish + English spoken stop words (`dur`, `durdur`, `iptal`, `stop`, `cancel`), and `freefall doctor` diagnostics inside the UI.
+- **Safety First:** Built-in `Esc × 2` global emergency stop, Turkish + English spoken stop words (`dur`, `durdur`, `iptal`, `vazgeç`, `stop`, `cancel`), and `freefall doctor` diagnostics inside the UI.
+
+<p align="center">
+  <img src="assets/freefall-windows-ui-dark.png" alt="Freefall for Windows desktop UI in dark mode with live desktop preview and target overlay" width="900">
+</p>
 
 ### Launch on Windows (requires Python 3.12 / 3.13 or `uv`)
 
 ```powershell
+git clone https://github.com/fuatsinecek/freefall.git
+cd freefall
 uv venv .venv --python 3.13
 uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
 .\.venv\Scripts\freefall.exe gui
 ```
 
-Or double-click `freefall-windows-gui.bat`.
+Or double-click **`freefall-windows-gui.bat`**.
 
 ## Install
 
-Version 0.3.0 (17 Dec 2026) ships for Mac, Windows and Linux. Mac: macOS 14 or later on Apple silicon; Intel Macs are not supported ([see below](#intel-mac)). Windows and Linux are in preview: a Windows MSI (not signed yet) and a Linux AppImage are on the [releases page](https://github.com/walidboulanouar/freefall/releases/latest).
+Version 0.3.0 ships with the **Windows 10/11 Desktop GUI (`freefall gui`)**, macOS 14+ (Apple silicon), and Linux preview (AppImage). Mac DMG and Linux AppImage are on the [upstream releases page](https://github.com/walidboulanouar/freefall/releases/latest).
 
 <p>
   <a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg"><img src="https://img.shields.io/badge/Download-Freefall%20for%20macOS-black?style=for-the-badge&logo=apple" alt="Download Freefall for macOS (DMG)"></a>
@@ -469,7 +482,7 @@ Measured from the end of speech to feedback, the first action and the first answ
 |---|---|---|---|
 | Open source | Yes, MIT | No | No (an old MIT snapshot exists) |
 | Models | Any: OpenAI, Anthropic, Gemini, OpenRouter, local | OpenAI only | Chosen by the vendor |
-| Platforms | macOS, Windows and Linux (Windows and Linux in preview) | macOS | macOS and Windows |
+| Platforms | Windows 10/11, macOS, and Linux | macOS | macOS and Windows |
 | Price | Free, you pay your model usage | ChatGPT Pro, from $100 a month | Free tier, $20 and $100 plans |
 
 Details for other products as of December 2026.
@@ -572,7 +585,7 @@ Replace the example URL with your gateway URL; for a gateway on another host, us
 
 **The app says it cannot find its brain.** Run `make app` in the Freefall folder (it records where the brain lives), then click Retry. `make doctor` explains anything else that is missing.
 
-**Windows or Linux?** Yes, in preview. Next to the Mac app, v0.3.0 ships a Windows installer (an MSI, not signed yet) and a Linux AppImage (X11 and Wayland), on the [releases page](https://github.com/walidboulanouar/freefall/releases/latest). On both, nothing is captured or sent before you agree to the services named. Both still need more testing on real machines, so expect rough edges and please report what you find.
+**Windows or Linux?** **Windows 10/11 is ready now** via `freefall gui` (or double-click `freefall-windows-gui.bat`), providing the full Freefall engine with a Mac-parity desktop UI, multi-provider key setup (Gemini, Claude, OpenAI, OpenRouter, DeepSeek, Ollama, LM Studio), and hardware-aware Vision model recommendations. Linux remains in preview as an AppImage (X11 and Wayland) on the [upstream releases page](https://github.com/walidboulanouar/freefall/releases/latest).
 
 <a id="intel-mac"></a>**Intel Mac?** Not supported, and not tested; Freefall says so plainly instead of failing. `Freefall-macOS.dmg` is built for Apple silicon only. A source install (`make app`) stops at the `cryptography` package: since version 49 it ships no ready-made wheel for Intel Macs, so pip builds it, which needs a Rust toolchain and OpenSSL 3 (macOS only has LibreSSL). Freefall does not pin an older `cryptography` because those versions have known security advisories. To try anyway, at your own risk: install Rust with [rustup](https://rustup.rs) and OpenSSL 3 (for example Homebrew's `openssl@3` formula), then run `export OPENSSL_DIR="$(brew --prefix openssl@3)"` and `make app` (the [cryptography install docs](https://cryptography.io/en/latest/installation/#building-cryptography-on-macos) have the details). Other parts may still not work on an Intel Mac.
 
